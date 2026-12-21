@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cotizaciones a Compras</title>
+<style>
+:root{--az:#003880;--az2:#2B5BA8;--azc:#E8EEF8;--azp:#F0F4FB;--rojo:#E0001B;--rojoc:#fdecee;--gris:#646568;--verde:#1a7a3a;--verdec:#e6f4ea;--amb:#9a5b00;--ambc:#fff4e0;--nar:#c25e00}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#e9edf3;color:#1a1a2e;font-size:14px}
+.marco{margin:0 auto;background:#fff;min-height:100vh;box-shadow:0 0 24px rgba(0,0,0,.1);padding-bottom:40px;transition:max-width .2s}
+.codw{position:relative}.codw .res{position:absolute;z-index:30;left:0;right:0;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.15)}.marco.movil{max-width:420px}.marco.pc{max-width:1180px}.solo-pc{display:none}.pc .solo-pc{display:block}.pc .solo-mov{display:none}
+.pc .gtipo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.pc .gtipo .opc{align-items:flex-start}.pc .gsecc{grid-template-columns:repeat(auto-fill,minmax(205px,1fr))}
+.pc .gcampos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px}.pc #paso3,.pc #paso4{max-width:980px;margin:0 auto}.pc .opc.roja{max-width:520px}
+.pc .col2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}.pc .col2>div+div{border-left:1px solid #eef1f6}.marco.escr{max-width:1180px}
+.ver{display:flex;gap:6px;padding:7px 14px;background:#f4f6fa;border-bottom:1px solid #e3e8f0;font-size:12px;align-items:center;flex-wrap:wrap;color:var(--gris)}
+.ver button{border:1px solid #c9d2e0;background:#fff;color:var(--gris);border-radius:14px;padding:3px 10px;font-weight:700;cursor:pointer;font-size:12px}
+.ver button.on{background:var(--gris);color:#fff;border-color:var(--gris)}
+.maq{background:var(--ambc);color:var(--amb);font-size:12px;padding:6px 14px;border-bottom:1px solid #f0d9b0;font-weight:600}
+.cab{background:var(--az);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20}
+.cab img{height:30px;background:#fff;border-radius:4px;padding:2px}
+.cab h1{font-size:16px;margin:0}.cab small{display:block;color:#c9d6ee;font-size:12px}
+.cab .der{margin-left:auto;display:flex;gap:8px;align-items:center}
+.volver{background:#fff;color:var(--az);border:0;border-radius:16px;padding:6px 12px;font-weight:800;cursor:pointer;font-size:13px;white-space:nowrap}
+.sec{padding:12px 14px;border-bottom:1px solid #eef1f6}
+.tit{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--az);margin-bottom:8px;display:flex;gap:7px;align-items:center}
+.tit::before{content:'';width:3px;height:12px;background:var(--rojo);border-radius:2px}
+.card{border:1px solid #dfe5ef;border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#fff}
+.card.clic{cursor:pointer}.card.clic:hover{border-color:var(--az2)}
+.card b{color:var(--az)}
+.card small{color:var(--gris);display:block;margin-top:3px;line-height:1.4}
+.aviso{border-radius:12px;padding:9px 12px;margin-bottom:8px;font-size:13px;line-height:1.45}
+.aviso.amb{background:var(--ambc);color:var(--amb);border:1px solid #f0d9b0}
+.aviso.verde{background:var(--verdec);color:var(--verde);border:1px solid #bfe3c9}
+.aviso.az{background:var(--azp);color:var(--az);border:1px solid var(--azc)}
+.aviso.rojo{background:var(--rojoc);color:var(--rojo);border:1px solid #f5c2c8}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:0 16px;border-radius:21px;border:1.5px solid var(--az2);background:#fff;color:var(--az);font-weight:800;cursor:pointer;font-size:14px;font-family:inherit}
+.btn.prim{background:var(--az);color:#fff;border-color:var(--az)}
+.btn.verde{background:var(--verde);border-color:var(--verde);color:#fff}
+.btn.rojo{background:#fff;border-color:var(--rojo);color:var(--rojo)}
+.btn.peq{min-height:34px;font-size:13px;padding:0 12px}
+.btn:disabled{opacity:.5;cursor:default}
+.fila{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.chip{display:inline-block;font-size:11.5px;font-weight:800;padding:2px 9px;border-radius:10px;white-space:nowrap}
+.chip.v{background:var(--verdec);color:var(--verde)}.chip.a{background:var(--ambc);color:var(--amb)}.chip.az{background:var(--azc);color:var(--az)}.chip.r{background:var(--rojoc);color:var(--rojo)}.chip.vs{background:var(--verde);color:#fff}.chip.azs{background:var(--az2);color:#fff}.chip.g{background:#eceef2;color:var(--gris)}
+.opc{display:flex;align-items:center;gap:14px;border:1.5px solid var(--az2);border-radius:14px;padding:14px;background:#fff;cursor:pointer;text-align:left;font-family:inherit;width:100%;margin-bottom:10px}
+.opc .ico{font-size:28px;width:38px;text-align:center}
+.opc b{font-size:16px;color:var(--az);display:block}.opc small{color:var(--gris);font-size:12.5px;display:block;margin-top:2px}
+.opc.sel{background:var(--azp);border-width:2.5px}
+.opc.roja{border-color:var(--rojo)}.opc.roja b{color:var(--rojo)}
+.gsecc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.gsecc .opc{margin:0;padding:10px;gap:8px}.gsecc .opc .ico{font-size:22px;width:28px;flex:none}.ico svg{display:block;margin:auto}.gsecc .opc b{font-size:14px}.gsecc .opc small{font-size:11.5px}
+.refp{border:1px dashed var(--azc);border-radius:10px;padding:8px 10px;margin-top:10px;background:#fff}.refp .rtit{font-weight:800;color:var(--az);font-size:13.5px}.refp>small{color:var(--gris);font-size:11.5px;display:block}
+.modal{display:none;position:fixed;inset:0;background:rgba(10,25,60,.55);z-index:90;padding:14px;overflow:auto}.modal.on{display:block}
+.mcaja{background:#fff;border-radius:14px;max-width:560px;margin:20px auto;padding:16px}.mcaja textarea{min-height:170px;font-size:13px}.mcaja .btn{text-decoration:none;margin:8px 6px 0 0}.mcaja small{color:var(--gris);font-size:12px;display:block;margin-top:8px}
+.ejs{font-size:12px;color:var(--gris);margin-top:6px}.ejs button{font:inherit;font-weight:700;color:var(--az);background:var(--azp);border:1px solid var(--azc);border-radius:8px;padding:2px 8px;margin:3px 4px 0 0;cursor:pointer}
+.refv{background:#fff8e6;border:1px solid #f0d9b0;border-radius:8px;padding:5px 8px;margin-top:6px;font-size:12.5px}
+label.l{display:block;font-size:12px;font-weight:700;color:var(--gris);margin:8px 0 3px}
+label.l .ob{color:var(--rojo)}label.l .na{color:var(--nar);font-weight:600}
+input.i,select.i,textarea.i{width:100%;padding:9px 10px;border:1.5px solid #c9d2e0;border-radius:9px;font-size:14px;font-family:inherit;background:#fff}
+input.i:focus,select.i:focus,textarea.i:focus{outline:none;border-color:var(--az2)}
+.err{border-color:var(--rojo)!important;background:var(--rojoc)!important}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.linea{border:1.5px solid var(--azc);background:var(--azp);border-radius:12px;padding:8px 12px 12px;margin-bottom:10px}
+.linea .lcab{display:flex;justify-content:space-between;align-items:center;font-weight:800;color:var(--az)}
+.x{border:0;background:none;color:var(--rojo);font-weight:800;cursor:pointer;font-size:13px}
+.pasos{display:flex;gap:4px;padding:8px 14px;background:var(--azp);font-size:11.5px;font-weight:700;color:var(--gris)}
+.pasos span{flex:1;text-align:center;padding:4px 0;border-bottom:3px solid #d5dcea}
+.pasos span.on{color:var(--az);border-color:var(--az)}.pasos span.ok{color:var(--verde);border-color:var(--verde)}
+.res{list-style:none;padding:0;margin:4px 0 0;border:1px solid #dfe5ef;border-radius:9px;max-height:190px;overflow:auto}
+.res li{padding:8px 10px;border-bottom:1px solid #eef1f6;cursor:pointer;font-size:13px}.res li:hover{background:var(--azp)}
+.res li small{color:var(--gris)}
+.tl{border-left:2px solid var(--azc);margin-left:6px;padding-left:12px}
+.tl div{position:relative;margin-bottom:8px;font-size:13px}
+.tl div::before{content:'';position:absolute;left:-18px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--az2)}
+.tl small{color:var(--gris)}
+.msg{border-radius:10px;padding:7px 10px;margin-bottom:6px;font-size:13px;max-width:85%}
+.msg.yo{background:var(--azc);margin-left:auto}.msg.otro{background:#f1f2f4}
+.msg small{display:block;color:var(--gris);font-size:11px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.kpi{border:1px solid #dfe5ef;border-radius:12px;padding:10px 12px;position:relative}
+.kpi .v{font-size:24px;font-weight:800;color:var(--az)}.kpi .n{font-size:12px;color:var(--gris)}
+.info{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:var(--azc);color:var(--az);font-size:11px;font-weight:800;cursor:pointer;margin-left:4px;vertical-align:middle;border:0;font-family:inherit}
+.pop{display:none;position:absolute;z-index:40;background:#fff;border:1px solid #c9d2e0;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.15);padding:10px 12px;font-size:12.5px;max-width:330px;color:#1a1a2e;line-height:1.45;text-align:left;font-weight:400}
+.pop.on{display:block}
+.filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.dd{position:relative}
+.dd>button{border:1.5px solid #c9d2e0;background:#fff;border-radius:9px;padding:7px 12px;font-size:13px;cursor:pointer;font-family:inherit;min-width:150px;text-align:left}
+.dd>button b{color:var(--az)}
+.dd .lst{display:none;position:absolute;z-index:30;top:38px;left:0;background:#fff;border:1px solid #c9d2e0;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.15);padding:8px;min-width:220px}
+.dd.on .lst{display:block}
+.dd .lst label{display:flex;gap:6px;align-items:center;padding:4px 2px;font-size:13px;cursor:pointer}
+.dd .lst .acc{display:flex;gap:10px;border-bottom:1px solid #eef1f6;padding-bottom:6px;margin-bottom:4px}
+.dd .lst .acc a{font-size:12px;color:var(--az2);cursor:pointer;font-weight:700}
+.tabla{max-height:380px;overflow:auto;border:1px solid #dfe5ef;border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{position:sticky;top:0;background:var(--az);color:#fff;text-align:left;padding:7px 8px;font-weight:700;white-space:nowrap;z-index:2}
+td{padding:7px 8px;border-bottom:1px solid #eef1f6;vertical-align:top}
+td:first-child,th:first-child{position:sticky;left:0;white-space:nowrap;z-index:1}td:first-child{background:#fff}th:first-child{z-index:3}
+tr.clic{cursor:pointer}tr.clic:hover td{background:var(--azp)}
+td.n,th.n{text-align:right;white-space:nowrap}
+.sem{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.sem.v{background:#2e9e55}.sem.a{background:#e0a100}.sem.r{background:var(--rojo)}
+.resp{display:grid;grid-template-columns:repeat(6,1fr);gap:0 10px}
+.resp .w2{grid-column:span 2}
+.pv{background:var(--verdec);border:1px solid #bfe3c9;border-radius:10px;padding:8px 10px;margin-top:10px;display:flex;gap:18px;flex-wrap:wrap;align-items:center;font-size:13px}
+.pv b{font-size:16px;color:var(--verde)}
+.priv{background:#fff7f0;border:1px dashed var(--nar);border-radius:10px;padding:2px 10px 10px;margin-top:8px}
+.priv .ptit{font-size:11px;font-weight:800;color:var(--nar);margin-top:6px}
+details.notas{margin:14px;border:1px solid #dfe5ef;border-radius:10px;padding:8px 12px;font-size:13px;color:var(--gris)}
+details.notas summary{cursor:pointer;font-weight:700;color:var(--az)}
+.pant{display:none}.pant.on{display:block}
+.prueba{background:#fff4d6;border-bottom:1px solid #f0d9b0;color:#7a5200;font-size:12.5px;padding:8px 12px;line-height:1.5}
+.prueba a,.prueba button{font:inherit;font-weight:700;color:#7a5200;background:#ffe39a;border:1px solid #e9c46a;border-radius:8px;padding:3px 9px;margin:4px 6px 0 0;cursor:pointer;text-decoration:none;display:inline-block}
+.vacio{color:var(--gris);font-size:13px;padding:10px 0}
+@media (max-width:760px){.resp{grid-template-columns:1fr 1fr}.resp .w2{grid-column:span 2}}
+</style>
+</head>
+<body>
+<div class="marco movil" id="marco">
+  <div class="ver" id="verBar" style="display:none">Ver como:
+    <button data-rol="com" class="on">Comercial / Tienda</button>
+    <button data-rol="cmp">Compras</button>
+    <button data-rol="dir">Dirección y supervisores</button>
+    <span id="dispo" style="display:none">· Pantalla: <button data-disp="pc">💻 PC</button> <button data-disp="movil">📱 Móvil</button></span>
+  </div>
+  <div class="cab">
+    <img src="data:image/jpeg;base64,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" alt="BigMat">
+    <div><h1>Cotizaciones</h1><small id="cabSub"></small></div>
+    <div class="der" id="cabDer"></div>
+  </div>
+  <div id="sesBar" style="display:none;font-size:12px;color:var(--gris);padding:4px 14px;text-align:right"><span id="sesNom"></span> · <a href="#" id="sesSalir" style="color:var(--az)">Cerrar sesión</a></div>
+  <div id="avisoErr" class="aviso amb" style="display:none;margin:8px 14px"></div>
+  <div id="pCarga" class="sec"><div class="vacio">Cargando…</div></div>
+  <div id="pLogin" class="sec" style="display:none;max-width:440px;margin:0 auto">
+    <div class="card"><div class="tit">Entrar</div>
+      <label class="l">Correo</label><input class="i" type="email" id="lgEmail" autocomplete="username" placeholder="nombre.apellido@bigmat.biz">
+      <label class="l">Contraseña</label><input class="i" type="password" id="lgPass" autocomplete="current-password">
+      <div id="lgMsg" style="font-size:12.5px;min-height:18px;color:var(--rojo);margin:6px 0"></div>
+      <div class="fila"><button class="btn prim" id="lgBtn" type="button">Entrar</button><button class="btn peq" id="lgOlv" type="button">He olvidado mi contraseña</button></div>
+      <small style="color:var(--gris)">Es el mismo usuario del Rutero Comercial y de Pedidos.</small></div>
+  </div>
+
+  <!-- ===================== COMERCIAL / TIENDA ===================== -->
+  <div class="pant" id="p-inicio"><div id="avEnv"></div>
+    <div class="sec">
+      <button class="opc roja" onclick="nuevaSolicitud()"><span class="ico">＋</span><span><b>Nueva solicitud de cotización</b><small>Precio de un artículo, artículo nuevo o consulta genérica</small></span></button>
+    </div>
+    <div class="sec">
+      <div class="tit">Mis solicitudes</div>
+      <div id="misLista"></div>
+    </div>
+  </div>
+
+  <div class="pant" id="p-nueva">
+    <div class="pasos" id="pasos"><span>1 Tipo</span><span>2 Sección</span><span>3 Cliente y entrega</span><span>4 Artículos</span></div>
+    <div class="sec" id="bQuien" style="display:none">
+      <div class="tit">¿Quién pide?</div>
+      <div id="qRes" class="aviso az" style="display:none"></div>
+      <div id="qCampos" class="grid2"><div><label class="l">Tu nombre y apellido <span class="ob">*</span></label><input class="i" id="fVend" placeholder="Nombre y apellido" autocomplete="off"></div>
+        <div><label class="l">Tu correo para el aviso <span class="ob">*</span></label><input class="i" id="fCorreo" type="email" placeholder="nombre@bigmat.biz" autocomplete="off"></div></div>
+      <div class="ejs">Este PC lo usa toda la tienda: comprueba que eres tú. Aquí te llega el resumen al enviar y el aviso cuando conteste Compras. Solo correos de BigMat: @bigmat.biz, @bigmat.es o @bigmatlaplataforma.es.</div>
+    </div>
+    <div class="sec" id="paso1">
+      <div class="tit">¿Qué necesitas?</div>
+      <div class="gtipo">
+      <button class="opc" data-tipo="A"><span class="ico">🏷️</span><span><b>Artículo existente: precio o volumen</b><small>Ya está en LN. Para actualizar su precio o pedir precio especial por volumen. Con el código LN. Si no lo tienes, por EAN, referencia del proveedor o descripción.</small></span></button>
+      <button class="opc" data-tipo="B"><span class="ico">🆕</span><span><b>Artículo nuevo</b><small>No está dado de alta. Elige el proveedor de la lista de LN y escribe su referencia: si el artículo ya existe, la app te lo dice.</small></span></button>
+      <button class="opc" data-tipo="C"><span class="ico">❓</span><span><b>Consulta genérica</b><small>Una duda técnica, la disponibilidad, si se puede entregar en una zona, o buscas un producto sin saber cuál. Compras te contesta o te propone opciones.</small></span></button>
+      </div>
+    </div>
+    <div class="sec" id="paso2" style="display:none">
+      <div class="tit">Sección</div>
+      <div class="gsecc">
+        <button class="opc" data-secc="CON"><span class="ico">🧱</span><span><b>Construcción</b><small>Volumen: medida, unidad, transporte y tipo de camión</small></span></button>
+        <button class="opc" data-secc="CAR"><span class="ico">🚪</span><span><b>Carpintería</b><small>Incluye ventanas · plazo de entrega</small></span></button>
+        <button class="opc" data-secc="PIN"><span class="ico"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect x="2" y="3" width="22" height="10" rx="2.5" fill="#1f6fd6"/><rect x="2" y="3" width="22" height="3.6" rx="1.8" fill="#79b1f7"/><path d="M24 8h5v9H15.500v4" fill="none" stroke="#7a8594" stroke-width="2.2" stroke-linejoin="round"/><rect x="13" y="20" width="5" height="10.500" rx="2" fill="#e0812a"/></svg></span><span><b>Pintura y droguería</b><small>Presentación y cantidad</small></span></button>
+        <button class="opc" data-secc="CER"><span class="ico">🔲</span><span><b>Cerámica</b><small>Modelo/colección y formato</small></span></button>
+        <button class="opc" data-secc="SAN"><span class="ico">🛁</span><span><b>Sanitario</b><small>Presentación y cantidad</small></span></button>
+        <button class="opc" data-secc="ELE"><span class="ico">💡</span><span><b>Electricidad</b><small>Presentación y cantidad</small></span></button>
+        <button class="opc" data-secc="FER"><span class="ico">🔧</span><span><b>Ferretería y herramientas</b><small>Presentación y cantidad</small></span></button>
+        <button class="opc" data-secc="FON"><span class="ico"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M9 8c-2-2 2-3 0-6M16 8c-2-2 2-3 0-6M23 8c-2-2 2-3 0-6" fill="none" stroke="#e5533d" stroke-width="1.800" stroke-linecap="round"/><path d="M2 14h28M2 25.500h28" stroke="#7a8594" stroke-width="2.200"/><rect x="4" y="10.500" width="4.200" height="18.500" rx="2" fill="#eef2f7" stroke="#7a8594" stroke-width="1.200"/><rect x="9" y="10.500" width="4.200" height="18.500" rx="2" fill="#eef2f7" stroke="#7a8594" stroke-width="1.200"/><rect x="14" y="10.500" width="4.200" height="18.500" rx="2" fill="#eef2f7" stroke="#7a8594" stroke-width="1.200"/><rect x="19" y="10.500" width="4.200" height="18.500" rx="2" fill="#eef2f7" stroke="#7a8594" stroke-width="1.200"/><rect x="24" y="10.500" width="4.200" height="18.500" rx="2" fill="#eef2f7" stroke="#7a8594" stroke-width="1.200"/><circle cx="2.300" cy="25.500" r="2" fill="#d64545"/></svg></span><span><b>Fontanería y calefacción</b><small>Presentación y cantidad</small></span></button>
+        <button class="opc" data-secc="COC"><span class="ico"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M13 1.500h6v4.500l5 4.500H8l5-4.500z" fill="#9aa5b1"/><path d="M12.500 13h7v3.500h-7z" fill="#d64545"/><path d="M11 13.200h10" stroke="#a52f2f" stroke-width="1.400"/><rect x="1.500" y="16.500" width="29" height="2.600" rx="1" fill="#4b5563"/><rect x="2.500" y="19" width="27" height="11.500" fill="#c98d5a"/><rect x="11" y="19" width="10" height="11.500" fill="#2f3845"/><rect x="12.600" y="23" width="6.800" height="5" rx=".8" fill="#ffb74d"/><path d="M12.600 21.200h6.800" stroke="#cbd3dc" stroke-width="1.200"/><path d="M9 22v3.500M23 22v3.500" stroke="#6b4423" stroke-width="1.400" stroke-linecap="round"/></svg></span><span><b>Cocinas</b><small>Presentación y cantidad</small></span></button>
+        <button class="opc" data-secc="OTR"><span class="ico"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M5 12V4.500a2 2 0 0 1 4 0V12M23 12V4.500a2 2 0 0 1 4 0V12" fill="none" stroke="#1f4fa3" stroke-width="2"/><path d="M5 12c3-6 8-7 11-7s8 1 11 7z" fill="#d9a441"/><path d="M3.500 11.500h25l-1.300 17a2 2 0 0 1-2 1.800H6.800a2 2 0 0 1-2-1.800z" fill="#f4f1e8" stroke="#8d8672" stroke-width="1.200"/><path d="M8.300 12v18M23.700 12v18" stroke="#1f4fa3" stroke-width="1.800"/><path d="M12.500 18h7M12.500 21.500h7" stroke="#8d8672" stroke-width="1.400" stroke-linecap="round"/></svg></span><span><b>Otros</b><small>Lo que no encaja en las anteriores</small></span></button>
+      </div>
+      <button class="btn peq" onclick="irPaso(1)">← Atrás</button>
+    </div>
+    <div class="sec" id="paso3" style="display:none">
+      <div class="tit">Cliente y entrega</div>
+      <label class="l">Cliente <span class="ob">*</span></label>
+      <input class="i" id="fCli" placeholder="Código de cliente o cualquier palabra del nombre" autocomplete="off">
+      <ul class="res" id="fCliRes" style="display:none"></ul>
+      <div id="fCliHint" style="font-size:12px;color:var(--gris);margin-top:4px">Clientes de LN.</div>
+      <div class="grid2"><div id="bTienda"><label class="l">Tienda <span class="ob">*</span></label><select class="i" id="fTienda"></select></div></div>
+      <div class="grid2">
+        <div><label class="l">Fecha en que se necesita <span class="ob">*</span></label><input class="i" type="date" id="fFecha"></div>
+        <div><label class="l">Entrega <span class="ob">*</span></label><select class="i" id="fEnt"><option value="">Elige…</option><option>Entrega en tienda</option><option>Entrega en obra</option></select></div>
+      </div>
+      <div id="fObraBox" style="display:none">
+        <label class="l">Obra</label><input class="i" id="fObra" placeholder="Toca para ver las obras del cliente en LN" autocomplete="off">
+        <ul class="res" id="fObraRes" style="display:none"></ul>
+        <div id="fObraHint" style="font-size:12px;color:var(--gris);margin-top:4px"></div>
+        <label class="l">Dirección de la obra <span class="ob">*</span></label><input class="i" id="fDir" placeholder="Calle, nº, población">
+        <label style="display:flex;gap:6px;align-items:center;margin-top:10px;font-size:14px;cursor:pointer"><input type="checkbox" id="fGrua"> Con grúa</label>
+        <small style="color:var(--gris);font-size:11.5px">En la oferta de LN el transporte a obra va con el código TVDTOBRA. Con grúa, se añade TVGRU15M.</small>
+      </div>
+      <label class="l">Tipo de transporte <span class="na">◆ si hace falta</span></label><select class="i" id="fCam"><option value="">Sin indicar</option><option>Tráiler</option><option>Camión 3 ejes</option><option>Autodescarga</option></select>
+      <small style="color:var(--gris);font-size:11.5px">Indícalo si la entrega, en obra o en tienda, necesita un camión concreto: puede tener un coste aparte del precio.</small>
+      <div class="fila"><button class="btn peq" onclick="irPaso(2)">← Atrás</button><button class="btn prim" onclick="validarPaso3()">Siguiente →</button></div>
+    </div>
+    <div class="sec" id="paso4" style="display:none">
+      <div class="tit">Artículos</div>
+      <div id="avisoTipo"></div>
+      <div id="lineas"></div>
+      <div class="fila"><button class="btn peq" onclick="addLinea()">＋ Añadir más artículos</button>
+        <button class="btn peq" id="btnCalc" style="display:none" disabled title="Fase 2: antes hay que revisar las fórmulas con construcción">🧮 Calcular cantidades (F2)</button></div>
+      <label class="l">Comentario para Compras</label>
+      <textarea class="i" id="fCom" rows="2" placeholder="Cualquier dato que ayude a Compras"></textarea>
+      <div class="fila"><button class="btn peq" onclick="irPaso(3)">← Atrás</button><button class="btn prim" onclick="enviarSolicitud()">Enviar a Compras</button></div>
+      <p style="font-size:11.5px;color:var(--gris)"><span style="color:var(--rojo)">*</span> obligatorio · <span style="color:var(--nar)">◆</span> si lo sabes (proveedor, referencia o EAN). Obligatorios según el Excel de Compras, confirmados el 17/12.</p>
+    </div>
+  </div>
+
+  <div class="pant" id="p-det"></div>
+
+  <!-- ===================== COMPRAS ===================== -->
+  <div class="pant" id="p-bandeja">
+    <div class="sec">
+      <div class="filtros" id="filtrosC"></div>
+      <div class="kpis" id="kpisC"></div>
+    </div>
+    <div class="sec">
+      <div id="avDer"></div><div class="tit">Bandeja de Compras</div>
+      <div class="tabla"><table><thead><tr><th>Nº</th><th>Antigüedad</th><th>Estado</th><th>Tipo</th><th>Sección</th><th>Responsable</th><th>Solicitante</th><th>Cliente</th><th class="n">Líneas</th><th>Necesario</th></tr></thead><tbody id="tBand"></tbody></table></div>
+    </div>
+  </div>
+  <div class="pant" id="p-resp"></div>
+  <div class="pant" id="p-correo"></div>
+
+  <!-- ===================== DIRECCIÓN ===================== -->
+  <div class="pant" id="p-dir">
+    <select id="quienDir" style="display:none"></select>
+    <div class="sec">
+      <div class="filtros" id="filtrosD"></div>
+      <div id="avReg"></div>
+      <div class="kpis" id="kpisD"></div>
+    </div>
+    <div class="sec">
+      <div class="tit">Por sección</div>
+      <div class="tabla"><table><thead><tr><th>Sección</th><th class="n">Solicitudes</th><th class="n">Pendientes</th><th class="n">Fuera de plazo</th><th class="n">Contestadas</th><th class="n">Vendidas</th><th class="n">Perdidas</th><th class="n">Sin respuesta</th><th class="n">% vendidas</th><th class="n">€ vendidos</th></tr></thead><tbody id="tDir"></tbody></table></div>
+    </div>
+    <div class="sec"><div class="tit">Por región, tienda y solicitante</div>
+      <div class="tabla"><table><thead><tr><th>Solicitante</th><th>Región</th><th>Tienda</th><th class="n">Con precio</th><th class="n">Abiertas</th><th class="n">Vendidas</th><th class="n">Perdidas</th><th class="n">Sin respuesta</th><th class="n">% con resultado</th><th class="n">% vendidas</th><th class="n">€ vendidos</th></tr></thead><tbody id="tSol"></tbody></table></div></div>
+    <div class="sec"><div class="tit">Por qué se pierde</div><div class="tabla"><table><thead><tr><th>Motivo</th><th class="n">Artículos</th><th class="n">€ cotizados</th><th class="n">PV frente a referencia</th></tr></thead><tbody id="tMot"></tbody></table></div></div>
+    <div class="sec" id="dirPC"></div>
+  </div>
+
+  <details class="notas"><summary>Notas y metodología</summary>
+    <p><b>Precio de venta sugerido</b> = precio de compra neto ÷ (1 − margen % medio de la subfamilia). Margen % = Mrg.CoP.Act ÷ Vta.Act del cubo PLATAFORMA_VENTAS, nivel <code>Nivel4 Venta</code> (subfamilia), últimos 12 meses cerrados, todas las tiendas. Es margen sobre venta, no recargo sobre coste: con 30 % de margen, 10 € de compra = 14,29 € de venta (no 13 €).</p>
+    <p><b>Precio de compra:</b> solo lo ven Compras y las personas que autoriza Dirección. Lo escribe Compras ya con descuentos: la app no lo toma de LN, donde algunos proveedores tienen cargada la tarifa. Va en un documento aparte protegido por las reglas de Firestore, no solo oculto en pantalla.</p>
+    <p><b>Plazo de respuesta (semáforo):</b> verde &lt; 2 días laborables, ámbar de 2 a 5, rojo &gt; 5 (Compras, 17/12). Lo que está en rojo se avisa también al responsable de los retrasos de Compras.</p>
+    <p><b>Cliente y obras:</b> como en Pedidos de Venta. Cliente por código o por cualquier palabra del nombre (en cualquier orden), con los clientes de LN ya cargados en Firestore. Al elegir «Entrega en obra», salen las obras del cliente en LN (direcciones FO con pedidos en los últimos 6 meses, colección <code>obrasLN</code>); si no está, se escribe como obra nueva. «Abiertas» = con actividad en 6 meses: LN no marca las obras como abiertas o cerradas.</p>
+    <p><b>Proveedores y referencias:</b> en la app real, la lista de proveedores dados de alta en LN y las referencias de proveedor de cada artículo se cargarán cada noche desde LN, como el catálogo de Pedidos.</p>
+    <p><b>Avisos:</b> los envía la VM de forma automática, con la cuenta retail@bigmat.biz (falta probar el envío). Si la VM está parada, la solicitud sigue en la app y el correo sale cuando vuelve.</p>
+    <p><b>Validez:</b> 10 días naturales por defecto, editable en cada oferta. El aviso sale 3 días hábiles antes. Se descuentan los fines de semana; los festivos, cuando esté el calendario.</p>
+    <p><b>Códigos para la oferta:</b> si el artículo es nuevo, Compras lo da de alta en LN cuando el cliente acepta y escribe el código en la ficha. Al terminar, quien pide recibe el código, la cantidad, el precio y el código de transporte. Si al precio le quedan 3 días hábiles o menos y el alta sigue pendiente, se avisa a Compras; si ya ha caducado, hay que poner una fecha nueva.</p>
+    <p><b>Códigos de transporte:</b> son los de LN; la lista se actualiza cada noche. De compra: servicios de transporte con alguna orden de compra en 2026; en Construcción se propone 98100021. De venta: TVDTOBRA en entregas en obra, más TVGRU15M si va con grúa; en entregas en tienda, el mismo código de compra.</p>
+    <p><b>Transporte:</b> el tipo es opcional en todas las secciones. Compras pone lo que nos cobra cada proveedor, sin IVA, una vez por envío aunque lleve varios artículos. Quien pide lo ve siempre aparte, con el total, y no ve el precio de compra del artículo. En obra se cobra al cliente el mismo importe; en tienda, quien vende decide si lo incluye en el precio. No entra en el margen ni en el importe cotizado de cada artículo. El total solo sale si todas las cantidades tienen la misma unidad que el precio.</p>
+    <p><b>Cierre:</b> cada artículo con precio acaba en «Vendido» o «Perdido» con motivo. Hay tres vías: (1) la oferta de LN lleva el número de la cotización en «Referencia B» y, al quedar procesada, LN crea el pedido con origen Ofertas: se cierra sola; (2) el cliente compra el mismo artículo en la misma tienda sin pasar por la oferta, en los 120 días siguientes: posible venta, la confirma quien pidió; (3) lo indica quien pidió. Es el criterio de la pestaña «Ofertas» del portal (dentro y fuera del circuito).</p>
+    <p><b>Clientes genéricos</b> («Varios profesional»): la vía 2 no funciona con ellos. La 1 y la 3, sí.</p>
+    <p><b>€ vendidos:</b> importe del pedido en LN. Mientras la app no lo lea de LN, el importe cotizado.</p>
+    <p><b>Unidades:</b> las de LN que usan los artículos, una por concepto (LN tiene códigos repetidos, por ejemplo «un» y «ud»). «Placa» no existe como unidad en LN: las placas van en m².</p>
+    <p><b>Plazo:</b> en días hábiles, como en LN: 5 días hábiles es una semana.</p>
+    <p><b>Calculadoras de construcción (PYL, nivelante, albañilería):</b> fase 2. Antes hay que revisar las fórmulas con construcción.</p>
+  </details>
+</div>
+
+<div class="pop" id="pop"></div>
+<div class="modal" id="mAviso"><div class="mcaja" style="max-width:680px" role="dialog" aria-label="Vista previa del correo"><div class="tit">Así llega el correo</div><div id="maTxt"></div><button class="btn peq" type="button" onclick="document.getElementById('mAviso').classList.remove('on')">Cerrar</button></div></div>
+<div class="modal" id="mCorreo"><div class="mcaja" role="dialog" aria-label="Enviar correo">
+  <div class="tit">Enviar correo</div>
+  <label class="l">Para</label><input class="i" id="mcPara" readonly>
+  <label class="l">Asunto</label><input class="i" id="mcAsu">
+  <label class="l">Texto (puedes cambiarlo)</label><textarea class="i" id="mcTxt"></textarea>
+  <button class="btn prim" type="button" id="mcWeb">🌐 Abrir en Outlook web</button><button class="btn" type="button" id="mcApp">✉ Abrir en mi programa de correo</button><button class="btn" type="button" id="mcCop">📋 Copiar todo</button>
+  <div id="mcMsg"></div>
+  <small>Si al abrirlo te pide una contraseña, usa «Copiar todo» y pégalo en un correo nuevo del Outlook que ya tienes abierto.</small>
+  <button class="btn peq" type="button" id="mcCer">Cerrar</button>
+</div></div>
+
+<script>
+// ---------- utilidades ----------
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=n=>{if(n==null||isNaN(n))return '—';const d=Math.abs(n)<1?3:2;return n.toLocaleString('es-ES',{useGrouping:'always',minimumFractionDigits:d,maximumFractionDigits:d})+'\u00a0€';};
+const pct=n=>(n*100).toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1})+' %';
+let hoy=new Date();
+const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const fmtL=d=>{const x=new Date(d);return d&&!isNaN(x)?x.getDate()+'\u00a0'+MESES[x.getMonth()]+'\u00a0'+x.getFullYear():'—';}; // plazos
+const fmtF=d=>new Date(d).toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit'});
+function diasLab(desde){let d=new Date(desde),n=0;while(d<hoy){d.setDate(d.getDate()+1);const w=d.getDay();if(w!==0&&w!==6&&d<=hoy)n++;}return n;}
+
+// ---------- datos de ejemplo ----------
+// Secciones del cubo (jerarquia_seccion) con venta en los últimos 12 meses, por orden de familia
+const SECC={CON:'Construcción',CAR:'Carpintería',PIN:'Pintura y droguería',CER:'Cerámica',SAN:'Sanitario',ELE:'Electricidad',FER:'Ferretería y herramientas',FON:'Fontanería y calefacción',COC:'Cocinas',OTR:'Otros'};
+// [texto, código LN]. Unidades de LN usadas por artículos aprobados, por uso; una por concepto (LN repite: un/ud/ut, pce/pz, cj/cx, sac/sc, pal/pl, tn/tm)
+const UNID=[['ud','un'],['m²','m2'],['pieza','pce'],['caja','cj'],['paquete','pq'],['rollo','rl'],['m','ml'],['bote','bte'],['saco','sac'],['bolsa','bol'],['pack','pk'],['centenar','cen'],['blíster','bli'],['tonelada','tn'],['kit','kt'],['kg','kg'],['m³','m3'],['juego','jg'],['millar','mil'],['litro','lt'],['palet','pal'],['bobina','bob']];
+function selUn(cls,k,v,att){return `<select class="i ${cls}" data-k="${k}" ${att||''}><option value="">Elige…</option>${UNID.map(u=>`<option ${u[0]===v?'selected':''}>${u[0]}</option>`).join('')}</select>`;}
+const plz=v=>/^\d+$/.test(String(v))?v+(+v===1?' día hábil':' días hábiles'):String(v??'');
+const PH={form:{CER:'Ej.: 60x60 cm',x:'Ej.: bote de 15 L, caja de 100 ud, rollo de 100 m'}};
+const TIPO={A:'Existente (precio/volumen)',B:'Artículo nuevo',C:'Consulta genérica'};
+const ESTADOS=['Enviada','En Compras','Pendiente de proveedor','Cotizada','Respondida','Aceptada','Caducada','Vendida','Vendida en parte','Perdida','Sin respuesta'];
+const CERR=['Cotizada','Respondida','Aceptada','Caducada','Vendida','Vendida en parte','Perdida','Sin respuesta']; // ya contestadas por Compras («Respondida» = consulta sin precio)
+// Responsables de Compras por sección: vienen de configCot/secciones
+const RESP={};   // se rellena al entrar con configCot/secciones
+let PERS=[...new Set(Object.values(RESP).flat())];const respT=k=>RESP[k].join(' + ');const secL=(s,l)=>l.secc||s.secc,asgL=(s,l)=>l.secc?(l.asig||null):(s.asig||null),gk=(s,l)=>secL(s,l)+'|'+(asgL(s,l)||'');
+function grupos(s){const G={};s.lin.forEach((l,i)=>{const k=gk(s,l);(G[k]=G[k]||{key:k,k:secL(s,l),a:asgL(s,l),I:[]}).I.push(i);});return Object.values(G).map(g=>({...g,resp:g.a||respT(g.k),ok:g.I.every(i=>s.lin[i].ok)}));}
+const multi=s=>grupos(s).length>1,respS=s=>[...new Set(grupos(s).flatMap(g=>g.a?[g.a]:RESP[g.k]))].join(' + '),seccS=s=>[...new Set(grupos(s).map(g=>SECC[g.k]))].join(' + ');
+const okL=s=>conP(s).filter(l=>l.ok),nOk=s=>s.lin.filter(l=>l.ok).length,derS=s=>!!s.der||s.lin.some(l=>l.der);
+const chipParc=s=>multi(s)&&!CERR.includes(s.estado)?`<span class="chip ${nOk(s)?'v':'az'}">Contestados ${nOk(s)} de ${s.lin.length}</span> `:'';
+const derChip=s=>s.der?`<span class="chip a" title="${esc(s.der.nota)}">↪ Derivada de ${esc(s.der.de)}</span>`:s.lin.some(l=>l.der)?`<span class="chip a">↪ ${s.lin.filter(l=>l.der).length} de ${s.lin.length} artículos derivados</span>`:'';
+let ESCALA='Compras',VEN_PC=[];const REMITE='BigMat · Cotizaciones (retail@bigmat.biz)';
+const DIAS_VALID=10,DIAS_AVISO=3;
+const isoD=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const masD=n=>{const d=new Date(hoy);d.setDate(d.getDate()+n);return d;};
+const CHIP={'Enviada':'az','En Compras':'az','Pendiente de proveedor':'a','Cotizada':'v','Aceptada':'azs','Respondida':'v','Perdida':'r','Caducada':'g','Vendida':'vs','Vendida en parte':'vs','Sin respuesta':'g','Borrador':'g'};
+// Margen medio por subfamilia (Nivel4 Venta): EJEMPLO, no real
+let SUBF=[];
+let CAT=[];
+let CLI=[];
+let CLISEL=null,OBRASEL=null;
+const normT=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const STOP=['y','de','del','la','el','los','las','s','sl','sa','slu'];
+function buscarCli(q){const n=normT(q);if(!n)return[];const n0=n.replace(/ /g,'').replace(/^0+/,'');const exact=n0?CLI.filter(c=>normT(c.c).replace(/ /g,'').replace(/^0+/,'').startsWith(n0)):[];
+ const pal=n.split(' ').filter(w=>!STOP.includes(w));const porNombre=pal.length?CLI.filter(c=>{const w=normT(c.n).split(' ');return pal.every(p=>w.some(x=>x.startsWith(p)));}):[];
+ return [...new Set([...exact,...porNombre])].slice(0,10);}
+// Campos por sección según el Excel de Compras (rojo = obligatorio [a confirmar], azul = opcional, naranja = si se sabe)
+const CAMPOS={
+ CON:[['prov','Proveedor','ob'],['ref','Referencia proveedor','ob'],['ln','Código LN',''],['desc','Descriptivo claro','ob'],['med','Medida','ob'],['cant','Cantidad según unidad','ob'],['uni','Unidad','ob'],['obs','Observaciones','']],
+ CER:[['prov','Proveedor','ob'],['ref','Referencia proveedor','ob'],['mod','Modelo / colección',''],['desc','Descriptivo claro','ob'],['form','Formato (medidas)','ob'],['cant','Cantidad según unidad','ob'],['uni','Unidad','ob'],['obs','Comentarios','']],
+ CAR:[['prov','Proveedor','ob'],['ref','Referencia proveedor','ob'],['desc','Descriptivo claro','ob'],['cant','Cantidad según unidad','ob'],['uni','Unidad','ob'],['plazo','Plazo de entrega','ob'],['obs','Comentarios','']],
+ GEN:[['prov','Proveedor','na'],['ref','Referencia proveedor','na'],['desc','Descriptivo claro','ob'],['form','Presentación (si aplica)',''],['cant','Cantidad según unidad','ob'],['uni','Unidad','ob'],['obs','Comentarios','ob']]};
+// Hoja «ferre-pintura-electr-fonta» del Excel: Ferretería, Pintura, Electricidad, Fontanería. Sanitario, Cocinas y Otros: no están en el Excel (a confirmar)
+['FER','ELE','PIN','FON','SAN','COC','OTR'].forEach(k=>CAMPOS[k]=CAMPOS.GEN);
+
+let SOL=[];
+const ME={com:{nom:'',sub:''},cmp:{nom:'',sub:''},dir:{nom:'',sub:''}};
+
+const margen=sf=>(SUBF.find(x=>x.n===sf)||{}).m;
+const pvSug=r=>{const m=r.mg??margen(r.sf);if(r.pc==null||m==null||m>=1)return null;const v=r.pc/(1-m);return v<1?Math.round(v*1000)/1000:Math.round(v*100)/100;};
+const TC={}; // códigos de portes de LN (990201, 990202 y los de 990301 usados en compras de 2026), leídos el 18/12/2026
+const VTTE={"TVDTOBRA": "TTE VENTA DIRECTO A OBRA", "TVGRU15M": "TTEVTA HORA SERVICIO GRUA 15MTS X 1 HORA"}; // códigos de venta
+const pvFin=r=>r.pvf!=null?r.pvf:r.pc!=null?pvSug(r):(r.pv??null); // quien no ve el coste recibe el PV ya calculado
+function semaforo(s){if(CERR.includes(s.estado))return '';const d=diasLab(s.f);return `<span class="sem ${d<2?'v':d<=5?'a':'r'}"></span>${d} d`;}
+const fuera=s=>!CERR.includes(s.estado)&&diasLab(s.f)>5;
+const conPrecio=(s,l)=>!!l.r&&(s.tipo!=='C'||!!l.r.conPrecio);
+// Caducidad: la fecha más próxima de los artículos con precio
+const minVal=s=>s.lin.filter(l=>conPrecio(s,l)&&l.r.valid).map(l=>l.r.valid).sort()[0]||null;
+function caduca(s){if(s.estado!=='Cotizada')return null;const v=minVal(s);return v?Math.round((new Date(v)-new Date(isoD(hoy)))/864e5):null;}
+// El aviso cuenta días hábiles (Alfonso, 17/12/2026). Los festivos, en la app real
+const avisaCad=s=>{const n=caduca(s);return n!=null&&n>=0&&labEntre(isoD(hoy)+'T12:00',minVal(s)+'T12:00')<=DIAS_AVISO;};
+const chipCad=s=>{if(!avisaCad(s))return '';const n=caduca(s);return `<span class="chip a">⏳ ${n===0?'Caduca hoy':n===1?'Caduca mañana':'Caduca el '+fmtL(minVal(s))}</span>`;};
+// Cierre: cada artículo con precio acaba en Vendido o Perdido (con motivo). Plazos aprobados por Rossy el 17/12/2026
+const DIAS_REC=5,DIAS_SINRESP=10,ABIERTAS=['Cotizada','Aceptada','Caducada'];
+const MOTIVOS=['Precio','Plazo de entrega','Sin stock','Compró a otro','Obra parada o anulada','Otro'];
+const REG={};
+const CAT_SOL={};
+// Rol «supervision» del Rutero, con sus categorías
+const SUPERV={};
+const esSuyo=(u,s)=>(!u.z||REG[s.tienda]===u.z)&&u.c.includes(CAT_SOL[s.sol]);
+const conP=s=>s.lin.filter(l=>conPrecio(s,l));
+const labEntre=(a,b)=>{let d=new Date(a),n=0;const f=new Date(b);while(d<f){d.setDate(d.getDate()+1);const w=d.getDay();if(w!==0&&w!==6&&d<=f)n++;}return n;};
+const fResp=s=>(s.hist.find(h=>/^(Cotizada|Respondida)/.test(h[1]))||[])[0]||null;
+const impCot=l=>l.r&&l.cant&&l.uni===l.r.un&&!isNaN(+l.cant)?Math.round(+l.cant*pvFin(l.r)*100)/100:null; // cantidad × PV, solo si la unidad es la misma
+const codLN=l=>l.art||l.altaLN||(l.r&&l.r.codLN)||'';
+const altaPend=(s,l)=>s.tipo!=='A'&&conPrecio(s,l)&&!codLN(l);
+const faltaRes=s=>ABIERTAS.includes(s.estado)&&conP(s).length>0&&(s.estado==='Caducada'||conP(s).some(l=>l.ln&&!l.res)||(fResp(s)&&labEntre(fResp(s),hoy)>DIAS_REC));
+const chipRes=s=>faltaRes(s)?`<span class="chip a">${conP(s).some(l=>l.ln&&!l.res)?'🔎 Posible venta':'✍ Falta el resultado'}</span>`:'';
+function ponEstado(s){const L=conP(s);if(!L.length||L.some(l=>!l.res))return;const v=L.filter(l=>l.res.e==='Vendido').length;
+ const e=v===L.length&&!L.some(l=>l.res.parte)?'Vendida':v?'Vendida en parte':'Perdida';if(s.estado!==e){s.estado=e;s.hist.push([hoy.toISOString(),'Cerrada: '+e.toLowerCase()]);}}
+function revisarCaducadas(){if(!ES_CMP)return;SOL.forEach(s=>{if(['Caducada','Aceptada'].includes(s.estado)&&minVal(s)&&!conP(s).some(l=>l.ln||altaPend(s,l))&&minVal(s)<isoD(hoy)&&labEntre(minVal(s),hoy)>DIAS_SINRESP){s.estado='Sin respuesta';s.hist.push([hoy.toISOString(),'Sin respuesta: nadie ha indicado el resultado']);}
+ const n=caduca(s);if(n!=null&&n<0){s.estado='Caducada';s.hist.push([hoy.toISOString(),'Caducada: la oferta valía hasta el '+fmtL(minVal(s))]);}});}
+const MOT_TTE=['No llega a franco','Fuera de la zona de entrega','Descarga especial','Otro'];
+const kp=v=>String(v||'').trim(),esObra=s=>s.ent==='Entrega en obra',e0=n=>n?eur(n):'0,00 €';
+const provsDe=s=>[...new Set(conP(s).map(l=>kp(l.r.prov)))];
+const tteDe=(s,p)=>(s.tte&&s.tte[p])||{portes:'Incluidos',c:null,cod:s.secc==='CON'?'98100021':'',mot:'',cg:null,codg:''};
+function lineasTte(s,LL){const X=[];(LL?[...new Set(LL.map(l=>kp(l.r.prov)))]:provsDe(s)).forEach(p=>{const t=tteDe(s,p);
+ if(esObra(s)){X.push({p,n:'Transporte',cc:t.c>0?t.cod:'',dc:t.dc,cv:'TVDTOBRA',imp:t.c||0,mot:t.c>0?t.mot:''});if(s.grua)X.push({p,n:'Grúa',cc:t.cg>0?t.codg:'',dc:t.dcg,cv:'TVGRU15M',imp:t.cg||0,mot:''});}
+ else if(t.portes==='Aparte')X.push({p,n:'Transporte',cc:t.cod,dc:t.dc,cv:t.cod,imp:t.c||0,mot:t.mot});});return X;}
+const pideAlta=s=>s.estado==='Aceptada'&&s.lin.some(l=>altaPend(s,l));
+
+const nomArt=l=>(l.r&&l.r.prop)||l.desc; // en la consulta genérica, el artículo que propone Compras
+// Precio a punto de caducar (3 días hábiles) con el alta sin hacer
+const valAlta=s=>s.lin.filter(l=>altaPend(s,l)&&l.r.valid).map(l=>l.r.valid).sort()[0]||null;
+const chipAlta=s=>{const v=pideAlta(s)?valAlta(s):null;return !v?'':v<isoD(hoy)?'<span class="chip r">⚠ Precio caducado sin alta</span>':labEntre(isoD(hoy)+'T12:00',v+'T12:00')<=DIAS_AVISO?`<span class="chip r">⚠ Alta urgente: el precio vale hasta el ${fmtL(v)}</span>`:'';};
+const listaOf=s=>['Cotizada','Aceptada'].includes(s.estado)&&conP(s).length>0&&!conP(s).some(l=>altaPend(s,l)||l.res);
+const trasAlta=s=>s.estado==='Aceptada'&&s.lin.some(l=>l.altaLN)&&listaOf(s);
+const tdE=(x,n)=>`<td style="padding:6px 8px;border:1px solid #dfe5ef;background:#fff;position:static;white-space:normal;${n?'text-align:right;':''}">${x}</td>`,thE=x=>`<td style="padding:6px 8px;border:1px solid #dfe5ef;background:#eef3fb;position:static;white-space:normal"><b>${x}</b></td>`;
+// Coste del transporte del proveedor y totales: lo ve quien pide (ficha y correo). Nunca lleva el precio de compra del artículo
+function resumenTte(s,LL){const X=lineasTte(s,LL),C=X.filter(x=>x.imp>0),L=LL||conP(s),tT=C.reduce((a,x)=>a+x.imp,0),I=L.map(impCot),ok=I.every(v=>v!=null),tA=ok?I.reduce((a,v)=>a+v,0):null;
+ let h=C.length?`<p style="margin:0 0 6px"><b>Para la orden de compra</b></p><div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:13px"><tr>${['Proveedor','Código de compra','Coste','Por qué se cobra'].map(thE).join('')}</tr>${C.map(x=>`<tr>${tdE(esc(x.p))}${tdE(`<b style="color:#003880">${esc(x.cc)}</b><br>${esc(TC[x.cc]||x.dc||'')}`)}${tdE(`<b>${eur(x.imp)}</b>`,1)}${tdE(x.n==='Grúa'?'Servicio de grúa':esc(x.mot))}</tr>`).join('')}</table></div>`
+  :`<p style="margin:0">${esObra(s)?'El proveedor no cobra el transporte. En la oferta, '+X.map(x=>x.cv).filter((v,i,a)=>a.indexOf(v)===i).join(' y ')+' va a 0,00 €.':'Portes incluidos en el precio: el proveedor no cobra transporte.'}</p>`;
+ if(C.length)h+=`<p style="margin:8px 0 0;font-size:12.5px;color:#646568">${esObra(s)?'Se cobra al cliente el mismo importe que nos cobra el proveedor.':'Es lo que cobra el proveedor por llevarlo a la tienda. Va aparte para que se vea el precio real del producto: tú decides si lo incluyes o lo cobras separado. Si después sale de la tienda con transporte propio, añade también su código.'}</p>`;
+ return h+`<table style="border-collapse:collapse;font-size:13px;margin-top:10px">${tA!=null?`<tr>${tdE(LL?'Artículos contestados':'Artículos')}${tdE(eur(tA),1)}</tr>`:''}<tr>${tdE('Transporte')}${tdE(e0(tT),1)}</tr>${tA!=null?`<tr>${tdE('<b>'+(LL?'Total de lo contestado, sin IVA':'Total sin IVA')+'</b>')}${tdE('<b>'+eur(tA+tT)+'</b>',1)}</tr>`:''}</table>${tA==null?'<p style="margin:6px 0 0;font-size:12.5px;color:#9a5b00">Sin total: falta una cantidad o su unidad no es la del precio.</p>':''}`;}
+function tablaOf(s){const td=(x,n)=>`<td style="padding:6px 8px;border:1px solid #dfe5ef;background:#fff;position:static;white-space:normal;${n?'text-align:right;':''}">${x}</td>`,F=[];
+ conP(s).forEach(l=>F.push([codLN(l)||'— pídelo a Compras',nomArt(l),l.cant?l.cant+' '+(l.uni||''):'—',eur(pvFin(l.r))+' / '+l.r.un,impCot(l)!=null?eur(impCot(l)):'—']));
+ const V={},DC={};lineasTte(s).forEach(x=>{V[x.cv]=(V[x.cv]||0)+x.imp;if(x.cv===x.cc&&x.dc)DC[x.cv]=x.dc;});Object.entries(V).forEach(([c,v])=>F.push([c,VTTE[c]||TC[c]||DC[c]||'',1,e0(v),e0(v)])); // una línea por código, aunque haya varios envíos
+ return `<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:13px"><tr>${['Código LN','Descripción','Cantidad','Precio de venta','Importe'].map(x=>`<td style="padding:6px 8px;border:1px solid #dfe5ef;background:#eef3fb;position:static"><b>${x}</b></td>`).join('')}</tr>${F.map(f=>'<tr>'+td(`<b style="color:#003880">${esc(f[0])}</b>`)+td(esc(f[1]))+td(esc(f[2]),1)+td(esc(f[3]),1)+td(esc(f[4]),1)+'</tr>').join('')}</table></div><p style="margin:8px 0 0">Referencia B: <b>${esc(s.id)}</b> · El precio vale hasta el <b>${fmtL(minVal(s))}</b></p>`;}
+
+// ---------- navegación ----------
+let rol='com';
+// ---------- datos reales (Firestore) · F1, 19/12/2026 ----------
+// La lógica de pantallas es la de la maqueta v9 validada con Compras. Esta capa traduce entre la solicitud de la maqueta (SOL)
+// y los documentos de Firestore (modelo en f1\modelo_datos_F1.md), y escribe solo lo que cambia.
+let YO={email:'',nombre:'',rol:'',plt:'',tienda:'',regiones:[],secc:[],coste:false};
+let VE_COSTE=false,ES_CMP=false,ABIERTA=null,VISTAS=['com'],PRIMERA=true,CFG=null,SF_INFO={};
+const BASE={},BASEC={},COSTE={};               // última versión leída o escrita de cada solicitud y de su coste
+const esMiaL=s=>s.solEmail===YO.email||(YO.rol==='tienda'&&!!YO.tienda&&s.tienda===YO.tienda);
+const CLAVES_SOL=['estado','res','msgs','hist','vistoSol','act'];          // lo único que puede cambiar quien pidió (reglas fase H)
+const ORIG_SOL=['Cotizada','Respondida','Aceptada','Caducada','Sin respuesta'],DEST_SOL=['Aceptada','Vendida','Vendida en parte','Perdida'];
+const limpio=x=>JSON.parse(JSON.stringify(x??null));
+// Comparación que no depende del orden de las claves (Firestore devuelve los mapas con las claves ordenadas)
+const ordena=x=>Array.isArray(x)?x.map(ordena):x&&typeof x==='object'?Object.keys(x).sort().reduce((o,k)=>(o[k]=ordena(x[k]),o),{}):x;
+const est=x=>JSON.stringify(ordena(x??null));
+setInterval(()=>{hoy=new Date();},30000);
+
+// Solicitud de la maqueta -> documentos (pub: lo ve quien pide; cost: precio de compra, margen y motivo, solo Compras y coste:true)
+function aDoc(s){const lin=[],res={},cl={};
+ s.lin.forEach((l,i)=>{const x=limpio(l);
+  if(x.res)res[i]=x.res;else if(x.ln)res[i]={ln:x.ln};else if(x.lnNo)res[i]={lnNo:x.lnNo};
+  delete x.res;delete x.ln;delete x.lnNo;delete x.sinCod;
+  if(l.r){const m=l.r.mg??margen(l.r.sf);cl[i]={pc:l.r.pc??null,mg:m??null,mgFijo:l.r.mg??null,pvSug:pvSug(l.r)??null,motivo:l.r.motivo||''};x.r.pv=pvFin(l.r)??null;delete x.r.pc;delete x.r.motivo;delete x.r.mg;}
+  lin.push(x);});
+ const pub={num:s.num??null,f:s.f,tipo:s.tipo,solEmail:s.solEmail||'',avisoA:s.avisoA||'',solNombre:s.sol||'',solRol:s.solRol||'',plt:s.plt||'',tienda:s.tienda||'',region:s.region||'',
+  cli:{cod:s.cliCod||'',nombre:s.cli||'',nuevo:!!s.cliNuevo},obra:{cod:s.obraCod||'',nombre:s.obra||'',dir:s.dir||''},
+  ent:s.ent||'',grua:!!s.grua,cam:s.cam||'',nec:s.nec||'',estado:s.estado,secc:s.secc,asig:s.asig||null,lin,
+  tte:Object.entries(s.tte||{}).map(([p,t])=>({p,...t})),der:s.der||null,ders:s.ders||[],ultDer:s.ultDer||null,parc:s.parc||null,res,
+  msgs:(s.msgs||[]).map(m=>({de:m[0],f:m[1],t:m[2],...(m[3]?{q:m[3]}:{})})),hist:(s.hist||[]).map(h=>({f:h[0],t:h[1]})),vistoSol:s.vistoSol||null,act:s.act||null,actSol:s.actSol||null};
+ return {pub:limpio(pub),cost:{lin:limpio(cl)}};}
+// Documentos -> solicitud de la maqueta
+function deDoc(id,d,c){const o=d.obra||{},k=d.cli||{};
+ const s={id,num:d.num,f:d.f,tipo:d.tipo,solEmail:d.solEmail,avisoA:d.avisoA||'',sol:d.solNombre,solRol:d.solRol,plt:d.plt,tienda:d.tienda,region:d.region,
+  cli:k.nombre||'',cliCod:k.cod||'',cliNuevo:!!k.nuevo,obra:o.nombre||'',obraCod:o.cod||'',dir:o.dir||'',ent:d.ent,grua:!!d.grua,cam:d.cam||'',nec:d.nec,
+  estado:d.estado,secc:d.secc,asig:d.asig||null,lin:limpio(d.lin||[]),tte:{},der:d.der||null,ders:limpio(d.ders||[]),ultDer:limpio(d.ultDer),parc:limpio(d.parc),
+  msgs:(d.msgs||[]).map(m=>m.q?[m.de,m.f,m.t,m.q]:[m.de,m.f,m.t]),hist:(d.hist||[]).map(h=>[h.f,h.t]),vistoSol:d.vistoSol||null,act:d.act||null,actSol:d.actSol||null};
+ (d.tte||[]).forEach(t=>{const {p,...r}=t;s.tte[p]=limpio(r);});
+ Object.entries(d.res||{}).forEach(([i,r])=>{const l=s.lin[+i];if(!l)return;if(r.e)l.res=r;else if(r.ln)l.ln=r.ln;else if(r.lnNo)l.lnNo=r.lnNo;});
+ if(c&&c.lin)Object.entries(c.lin).forEach(([i,x])=>{const l=s.lin[+i];if(l&&l.r){l.r.pc=x.pc;l.r.motivo=x.motivo||'';if(x.mgFijo!=null)l.r.mg=x.mgFijo;}});
+ if(!s.der)delete s.der;if(!s.parc)delete s.parc;if(!s.ultDer)delete s.ultDer;
+ return s;}
+
+// ---------- escritura: solo lo que esta pantalla ha cambiado, campo a campo, y solo lo que este usuario puede cambiar ----------
+// HECHO guarda cómo estaba cada solicitud al leerla o guardarla. Si no se ha tocado, no se escribe nada (ni por recalcular un PV).
+const HECHO={};
+const huella=s=>{const {pub,cost}=aDoc(s);return {pub:est(pub),cost:est(cost.lin)};};
+function sucia(s){const h=s&&HECHO[s.id];if(!h)return false;const x=huella(s);return x.pub!==h.pub||(ES_CMP&&x.cost!==h.cost);}
+let COLA=Promise.resolve();
+function guardar(){COLA=COLA.then(sincronizar).catch(e=>avisoError('No se ha podido guardar: '+FB.errorTxt(e)));}
+async function sincronizar(){hoy=new Date();
+ for(const s of SOL){const b=BASE[s.id],h=HECHO[s.id];if(!b||!h)continue;const {pub,cost}=aDoc(s);
+  const hp=est(pub)!==h.pub,hc=ES_CMP&&est(cost.lin)!==h.cost;if(!hp&&!hc)continue;
+  let campos=hp?Object.keys(pub).filter(k=>est(pub[k])!==est(b[k])):[],fuera=false;
+  if(!ES_CMP){const ok=esMiaL(s)?campos.filter(k=>CLAVES_SOL.includes(k)):[];
+   const malE=ok.includes('estado')&&!(ORIG_SOL.includes(b.estado)&&DEST_SOL.includes(pub.estado));
+   const okE=malE?ok.filter(k=>!['estado','hist','res'].includes(k)):ok;
+   fuera=okE.length<campos.length;campos=okE;
+   if(fuera)avisoError(`${s.id}: ese cambio no está permitido en una solicitud ${b.estado.toLowerCase()}. Se muestra la última versión guardada.`);}
+  const ahora=new Date().toISOString();
+  if(campos.length){const upd={};campos.forEach(k=>upd[k]=pub[k]);upd.act=ahora;if(ES_CMP&&campos.some(k=>k!=='vistoSol'))upd.actSol=ahora;
+   try{await FB.actualizar(s.id,upd);Object.assign(b,limpio(upd));s.act=ahora;if(upd.actSol)s.actSol=ahora;}
+   catch(e){avisoError(`No se ha podido guardar ${s.id}: ${FB.errorTxt(e)}. Se muestra la última versión guardada.`);reponer(s.id);continue;}}
+  if(hc){try{const d={lin:cost.lin,por:YO.email,f:ahora};await FB.ponerCoste(s.id,d);BASEC[s.id]={lin:limpio(cost.lin)};COSTE[s.id]=limpio(d);}
+   catch(e){avisoError(`No se ha podido guardar el precio de compra de ${s.id}: ${FB.errorTxt(e)}`);}}
+  if(fuera)reponer(s.id);else HECHO[s.id]=huella(s);}}
+function reponer(id){const i=SOL.findIndex(x=>x.id===id);if(i>=0&&BASE[id]){SOL[i]=deDoc(id,BASE[id],COSTE[id]);HECHO[id]=huella(SOL[i]);}}
+// Alta: el número sale del contador en la misma operación (transacción)
+async function crearSol(s){s.act=new Date().toISOString();const {pub}=aDoc(s);delete pub.num;   // act al crear: la VM busca los avisos por act
+ const r=await FB.crear(pub);s.id=r.id;s.num=r.num;pub.num=r.num;BASE[r.id]=limpio(pub);
+ const loc=SOL.find(x=>x.id===r.id);if(!loc)SOL.push(s);HECHO[r.id]=huella(loc||s);return r.id;}
+
+// ---------- lectura en vivo: lo que llega de fuera sustituye a la copia local, salvo que esta pantalla tenga cambios sin guardar ----------
+function recibirSol(lista){let toca=false;
+ lista.forEach(({id,tipo,data})=>{if(tipo==='removed')return;const i=SOL.findIndex(x=>x.id===id),loc=i>=0?SOL[i]:null;
+  const igual=BASE[id]&&est(BASE[id])===est(data);BASE[id]=limpio(data);
+  if(loc&&(igual||sucia(loc)))return;
+  const s=deDoc(id,data,COSTE[id]);if(i>=0)SOL[i]=s;else SOL.push(s);HECHO[id]=huella(s);toca=true;});
+ if(PRIMERA){PRIMERA=false;setRol(VISTAS[0]);return;}if(toca)repintar();}
+function recibirCoste(lista){let toca=false;
+ lista.forEach(({id,data})=>{const i=SOL.findIndex(x=>x.id===id),loc=i>=0?SOL[i]:null;
+  const igual=COSTE[id]&&est(COSTE[id].lin||{})===est(data.lin||{});COSTE[id]=limpio(data);BASEC[id]={lin:limpio(data.lin||{})};
+  if(!loc||!BASE[id]||igual||sucia(loc))return;
+  SOL[i]=deDoc(id,BASE[id],data);HECHO[id]=huella(SOL[i]);toca=true;});
+ if(toca&&!PRIMERA)repintar();}
+function repintar(){const p=(document.querySelector('.pant.on')||{}).id;
+ if(p==='p-inicio')verInicio();else if(p==='p-bandeja')verBandeja();else if(p==='p-dir')verDir();
+ else if(p==='p-det'&&ABIERTA&&SOL.some(x=>x.id===ABIERTA))verDet(ABIERTA);
+ else if(p==='p-resp'&&ABIERTA&&SOL.some(x=>x.id===ABIERTA))verResp(ABIERTA);}
+
+// ---------- arranque ----------
+const REG_TXT={MADRID:'Madrid',BARCELONA:'Barcelona',CASTILLA_Y_LEON:'Castilla y León'};
+let TIENDAS=[],REFS={},CARGA_REFS={};
+const UN_LN={};UNID.forEach(([t,c])=>UN_LN[c]=t);Object.assign(UN_LN,{ud:'ud',ut:'ud',pz:'pieza',cx:'caja',sc:'saco',pl:'palet',tm:'tonelada',m:'m',l:'litro',lt:'litro'});
+const unTxt=c=>UN_LN[String(c||'').toLowerCase()]||c||'';
+function avisoError(t){const b=$('#avisoErr');b.innerHTML=esc(t)+' <button class="x" onclick="this.parentNode.style.display=\'none\'">✕</button>';b.style.display='block';}
+function mostrarLogin(msg){$('#pCarga').style.display='none';$('#pLogin').style.display='block';$('#lgMsg').textContent=msg||'';}
+async function arrancar(p){$('#pLogin').style.display='none';$('#pCarga').style.display='block';
+ const c=p.cot||{};YO={email:p.email,nombre:p.nombre,rol:p.rol,plt:p.plt||'',tienda:c.tienda||'',regiones:c.regiones||[],secc:c.secc||[],coste:c.coste===true};
+ ES_CMP=['compras','admin'].includes(YO.rol);VE_COSTE=ES_CMP||YO.coste;
+ VISTAS={comercial:['com'],tienda:['com'],compras:['cmp'],supervision:['dir','com'],direccion:['dir'],admin:['cmp','com','dir']}[YO.rol]||[];
+ try{const B=await FB.cargarBase(VE_COSTE);
+  if(!B.config)throw new Error('falta la configuración de Cotizaciones (configCot/secciones). Avisa a Rossy Cuenca.');
+  CFG=B.config;Object.keys(SECC).forEach(k=>{const P=((CFG.secciones||{})[k]||{}).personas||[];RESP[k]=P.length?P.map(x=>x.nombre):['Compras'];});
+  PERS=[...new Set(Object.values(RESP).flat())];ESCALA=((CFG.escalado||[])[0]||{}).nombre||'Compras';VEN_PC=CFG.venCoste||[];
+  B.portes.forEach(x=>TC[x[0]]=x[1]);
+  PROV=B.provs.map(x=>({c:x[0],n:x[1],na:x[2],tz:x[3]}));
+  TIENDAS=B.tiendas.filter(t=>t.activo!==false&&t.tipoCentro==='Tienda'&&t.region!=='SEDE'&&!['L91','L93'].includes(t.id)).sort((a,b)=>(a.region+a.nombre).localeCompare(b.region+b.nombre,'es'));
+  B.tiendas.forEach(t=>REG[t.nombre]=REG_TXT[t.region]||t.region);REGS=[...new Set(TIENDAS.map(t=>REG[t.nombre]))];
+  if(B.margen){const M=B.margen;SF_INFO={desde:M.desde,hasta:M.hasta,criterio:M.criterio||''};
+   SUBF=Object.entries(M.sf||{}).filter(([k])=>!/^(98|99|#)/.test(k)&&k!=='None').sort((a,b)=>a[0].localeCompare(b[0]))
+    .map(([k,x])=>({n:k+' · '+x.n,m:x.mgSug,k,fiable:x.fiable!==false,motivo:x.motivo||'',secc:x.secc}));}
+ }catch(e){$('#pCarga').innerHTML=`<div class="aviso amb">No se han podido cargar los datos: ${esc(e.message||e)}</div>`;return;}
+ F.reg=new Set(REGS);F.resp=new Set(PERS);
+ const tN=YO.tienda?` · Tienda ${YO.tienda}`:'';
+ ME.com={nom:YO.nombre,sub:YO.nombre+tN};ME.cmp={nom:YO.nombre,sub:YO.nombre+' · Compras'+(YO.secc.length?' · '+YO.secc.map(k=>SECC[k]).join(', '):'')};
+ ME.dir={nom:YO.nombre,sub:YO.nombre+(YO.rol==='supervision'?' · Supervisión'+(YO.regiones.length?' · '+YO.regiones.map(r=>REG_TXT[r]||r).join(', '):''):' · Dirección')+(VE_COSTE?' · ve el precio de compra':'')};
+ document.querySelectorAll('.ver button[data-rol]').forEach(b=>b.style.display=VISTAS.includes(b.dataset.rol)?'':'none');
+ $('#verBar').style.display=VISTAS.length>1?'':'none';
+ $('#sesNom').textContent=YO.nombre+' · '+YO.email;$('#sesBar').style.display='block';
+ FB.cargarCatalogo().then(C=>{CAT=C.arts.map(a=>({c:a[0],d:a[1],k:a[2]||'',u:unTxt(a[3]),p:'',r:'',e:'',sf:'',pv:null}));
+  const ya=new Set(CLI.map(c=>c.c));C.clis.forEach(c=>{if(!ya.has(c[0]))CLI.push({c:c[0],n:c[1],obras:null});});}).catch(e=>console.error('catálogo',e));
+ $('#pCarga').style.display='none';
+ FB.escuchar({email:YO.email,rol:YO.rol,tienda:YO.tienda,regiones:YO.regiones,veCoste:VE_COSTE},recibirSol,recibirCoste,
+  e=>avisoError('Se ha cortado la conexión con los datos: '+FB.errorTxt(e)+'. Recarga la página.'));}
+
+// ---------- tienda, cliente, obras y referencias de proveedor (datos de LN) ----------
+function pintarTiendaSel(){const sel=$('#fTienda'),esT=YO.rol==='tienda';$('#bQuien').style.display=esT?'':'none';
+ if(esT){$('#bTienda').innerHTML=`<label class="l">Tienda</label><div style="padding:9px 0;font-weight:700">${esc(YO.tienda)}</div>`;pintarQuien();return;}
+ const g=localStorage.getItem('cot_tienda')||'';
+ sel.innerHTML='<option value="">Elige…</option>'+REGS.map(r=>`<optgroup label="${esc(r)}">${TIENDAS.filter(t=>REG[t.nombre]===r).map(t=>`<option ${t.nombre===g?'selected':''}>${esc(t.nombre)}</option>`).join('')}</optgroup>`).join('');}
+// Correo para el aviso: solo dominios de BigMat (las reglas fase H exigen lo mismo)
+const CORREO_OK=/^[a-z0-9._%+-]+@(bigmat\.biz|bigmat\.es|bigmatlaplataforma\.es)$/i;
+const paraSol=s=>s.sol+(s.avisoA?' <'+s.avisoA+'>':'');
+// Tiendas (PC compartido): quién pide se confirma al empezar cada solicitud. Va relleno con el último, pero a la vista y con «No soy yo»
+function pintarQuien(nuevo){const n=nuevo?'':localStorage.getItem('cot_vend')||'',c=nuevo?'':localStorage.getItem('cot_correo')||'',hay=!!(n&&c);
+ $('#fVend').value=n;$('#fCorreo').value=c;$('#qCampos').style.display=hay?'none':'';$('#qRes').style.display=hay?'':'none';
+ $('#qRes').innerHTML=hay?`Pides como <b style="color:inherit">${esc(n)}</b> · ${esc(c)} <button class="btn peq" style="margin-left:8px" onclick="pintarQuien(true);$('#fVend').focus()">No soy yo</button>`:'';
+ ['fVend','fCorreo'].forEach(i=>$('#'+i).classList.remove('err'));}
+function quienOk(){if(YO.rol!=='tienda')return true;const v=$('#fVend').value.trim(),c=$('#fCorreo').value.trim();
+ const ok=marcar($('#fVend'),!!v)&marcar($('#fCorreo'),CORREO_OK.test(c));
+ if(!ok){$('#qCampos').style.display='';$('#qRes').style.display='none';alert('Pon tu nombre y tu correo de BigMat antes de seguir.');}return !!ok;}
+// Tras enviar: vuelta al inicio con la confirmación (en un PC compartido, la siguiente persona empieza de cero)
+function enviada(id){const s=SOL.find(x=>x.id===id);verInicio();if(!s)return;
+ $('#avEnv').innerHTML=`<div class="sec"><div class="aviso verde">✅ <b style="color:inherit">Solicitud ${esc(id)} enviada correctamente.</b> La recibe ${esc(respS(s))} (${esc(seccS(s))}).<br>Te llegará el resumen por correo a <b style="color:inherit">${esc(s.avisoA||YO.email)}</b>, y otro aviso cuando conteste Compras. <a href="#" onclick="verDet('${esc(id)}');return false">Ver la solicitud</a></div></div>`;
+ clearTimeout(enviada.t);enviada.t=setTimeout(()=>{$('#avEnv').innerHTML='';},120000);}
+// Quién actúa en una solicitud ya enviada (aceptar, resultado, mensaje). Tienda: el nombre confirmado arriba del detalle
+const yoNom=()=>YO.rol==='tienda'?(localStorage.getItem('cot_vend')||''):ME.com.nom;
+function barraPersona(s){if(YO.rol!=='tienda'||!esMiaL(s))return '';const n=localStorage.getItem('cot_vend')||'';
+ return n?`<div class="aviso az" id="dPer">Actúas como <b style="color:inherit">${esc(n)}</b>: se apunta tu nombre si aceptas, das el resultado o escribes. <button class="btn peq" style="margin-left:8px" onclick="noSoyYoDet()">No soy yo</button></div>`
+  :`<div class="aviso az" id="dPer"><label class="l" style="margin-top:0">¿Quién eres? <span class="ob">*</span></label><input class="i" id="dVend" placeholder="Tu nombre y apellido" autocomplete="off"><small>Este PC lo usa toda la tienda: se apunta tu nombre si aceptas, das el resultado o escribes.</small></div>`;}
+function noSoyYoDet(){localStorage.removeItem('cot_vend');localStorage.removeItem('cot_correo');verDet(ABIERTA);setTimeout(()=>{const e=$('#dVend');if(e)e.focus();},50);}
+function persona(){if(YO.rol!=='tienda')return ME.com.nom;const inp=$('#dVend'),n=inp?inp.value.trim():(localStorage.getItem('cot_vend')||'');
+ if(!n){if(inp)marcar(inp,false);alert('Pon tu nombre arriba antes de seguir.');window.scrollTo(0,0);return null;}
+ if(n!==localStorage.getItem('cot_vend')){localStorage.setItem('cot_vend',n);localStorage.removeItem('cot_correo');}return n;}
+const tiendaSel=()=>YO.rol==='tienda'?YO.tienda:$('#fTienda').value;
+let T_CLI=null;
+function buscarCliRemoto(q){clearTimeout(T_CLI);const n=q.trim();if(n.length<3)return;
+ T_CLI=setTimeout(async()=>{let r=[];try{r=await FB.buscarClientes(n);}catch(e){return;}
+  const ya=new Set(CLI.map(c=>c.c));let nuevos=0;r.forEach(([c,nom])=>{if(!ya.has(c)){CLI.push({c,n:nom,obras:null});nuevos++;}});
+  if(nuevos&&$('#fCli').value.trim()===n&&!CLISEL)$('#fCli').oninput();},350);}
+async function cargarObras(c){if(!c||c.nuevo||c.obras&&c.obras.cargadas)return;c.obras=[];
+ try{const L=await FB.obras(c.c);c.obras=L.map(o=>({cod:o.cod,obra:o.obra,dir:o.obra||'',cp:o.cp||'',mun:o.mun||'',ult:o.ult||'',n:o.n||0}));c.obras.cargadas=true;}catch(e){}
+ if(CLISEL===c){pintarHintCli();pintarHintObra();}}
+// Referencias del proveedor: se descargan solo los trozos de ese proveedor, la primera vez que hacen falta
+function refsDe(nombre){const p=PROV.find(x=>x.n===nombre);if(!p)return null;if(REFS[p.c])return REFS[p.c];
+ if(!CARGA_REFS[p.c])CARGA_REFS[p.c]=FB.refsProv(p.c,(p.tz||[]).length||1).then(L=>{REFS[p.c]=L.map(x=>({c:x[1],d:x[2],p:p.n,r:x[0],e:x[3],u:unTxt(x[4]),sf:'',pv:null}));refrescarHints();}).catch(()=>{});
+ return null;}
+function refrescarHints(){(N&&N.lin||[]).forEach((l,i)=>{const h=$('#href'+i);if(h)h.innerHTML=hintRef(l,i);const e=$('#hean'+i);if(e)e.innerHTML=hintEan(l,i);});}
+const alCAT=a=>{if(a&&!CAT.some(x=>x.c===a.c))CAT.push(a);return a;};
+
+const sfFiable=sf=>{const x=SUBF.find(y=>y.n===sf);return !x||x.fiable;};
+const sfTxt=sf=>{const x=SUBF.find(y=>y.n===sf);return (SF_INFO.desde?'Periodo: '+fmtL(SF_INFO.desde)+' – '+fmtL(SF_INFO.hasta)+'. ':'')+(x&&!x.fiable?'Esta subfamilia '+x.motivo+'.':'');};
+const PANT={'p-inicio':'Mis solicitudes','p-nueva':'Nueva solicitud','p-det':'Detalle de la solicitud (comercial)','p-bandeja':'Bandeja de Compras','p-resp':'Responder (Compras)','p-correo':'¿Cómo se entera Compras?','p-dir':'Dirección'};
+function pantallaActual(){const p=document.querySelector('.pant.on');const id=p?p.id:'';
+ const paso=id==='p-nueva'?[1,2,3,4].find(i=>{const e=document.getElementById('paso'+i);return e&&e.style.display==='block';}):null;
+ return (PANT[id]||id)+(paso?' · paso '+paso:'')+' · vista '+({com:'Comercial / Tienda',cmp:'Compras',dir:'Dirección'}[rol]);}
+$('#lgBtn').onclick=async()=>{const e=$('#lgEmail').value.trim().toLowerCase(),p=$('#lgPass').value,b=$('#lgBtn');if(!e){$('#lgMsg').textContent='Escribe tu correo de empresa.';return;}
+ b.disabled=true;b.textContent='Entrando…';try{await FB.entrar(e,p);$('#lgPass').value='';$('#lgMsg').textContent='';}catch(x){$('#lgMsg').textContent=FB.errorTxt(x);}finally{b.disabled=false;b.textContent='Entrar';}};
+$('#lgPass').onkeydown=e=>{if(e.key==='Enter')$('#lgBtn').click();};
+$('#lgOlv').onclick=async()=>{const e=$('#lgEmail').value.trim().toLowerCase();if(!e){$('#lgMsg').textContent='Escribe primero tu correo y vuelve a pulsar «He olvidado mi contraseña».';return;}
+ try{await FB.olvide(e);$('#lgMsg').textContent='Si ese correo tiene usuario, te hemos enviado un enlace para crear tu contraseña. Revisa también el correo no deseado.';}catch(x){$('#lgMsg').textContent=FB.errorTxt(x);}};
+$('#sesSalir').onclick=e=>{e.preventDefault();if(confirm('¿Cerrar sesión en este dispositivo? También se cierra en el Rutero Comercial y en Pedidos.'))FB.salir();};
+function mostrar(id){guardar();document.querySelectorAll('.pant').forEach(p=>p.classList.toggle('on',p.id===id));window.scrollTo(0,0);}
+function cabDer(html){$('#cabDer').innerHTML=html||'';}
+function setRol(r){rol=r;document.querySelectorAll('.ver button[data-rol]').forEach(b=>b.classList.toggle('on',b.dataset.rol===r));
+ ponMarco();$('#cabSub').textContent=ME[r].sub;
+ if(r==='com')verInicio();else if(r==='cmp')verBandeja();else verDir();}
+document.querySelectorAll('.ver button[data-rol]').forEach(b=>b.onclick=()=>setRol(b.dataset.rol));
+// La app se adapta sola al ancho. Los botones PC / Móvil son solo de la maqueta, para ver las dos desde un PC
+let verMovil=false;
+function ponMarco(){const ancha=window.innerWidth>=700,pc=ancha&&!verMovil;$('#marco').className='marco '+(rol!=='com'?'escr':pc?'pc':'movil');$('#dispo').style.display=rol==='com'&&ancha?'inline':'none';
+ document.querySelectorAll('#dispo button').forEach(b=>b.classList.toggle('on',(b.dataset.disp==='pc')===pc));}
+document.querySelectorAll('#dispo button').forEach(b=>b.onclick=()=>{verMovil=b.dataset.disp==='movil';ponMarco();});
+window.addEventListener('resize',ponMarco);
+
+// ---------- comercial: inicio ----------
+const avisoLista=s=>chipParc(s)+avisoLista0(s);
+const avisoLista0=s=>trasAlta(s)?'<span class="chip v">✅ Haz la oferta</span>':chipRes(s)||chipCad(s)||(!CERR.includes(s.estado)&&s.der&&!multi(s)?`<span class="chip az">↪ Ahora en ${esc(SECC[s.secc])}</span>`:'');
+function verInicio(){revisarCaducadas();cabDer('');mostrar('p-inicio');
+ const mias=SOL.filter(esMiaL).sort((a,b)=>b.f.localeCompare(a.f));
+ const fr=mias.filter(faltaRes).length;$('#misLista').innerHTML=(fr?`<div class="aviso amb">✍ <b style="color:inherit">${fr===1?'Una cotización espera':fr+' cotizaciones esperan'} tu resultado.</b> Entra y di si se ha vendido o no.</div>`:'')+(mias.length?`<div class="tabla solo-pc" style="max-height:520px"><table><thead><tr><th>Nº</th><th>Estado</th><th>Tipo</th><th>Sección</th><th>Cliente</th><th>Artículo</th><th>Enviada</th><th>Necesaria</th></tr></thead><tbody>${mias.map(s=>`<tr class="clic" onclick="verDet('${s.id}')"><td><b>${esc(s.id)}</b></td><td><span class="chip ${CHIP[s.estado]}">${esc(s.estado)}</span> ${avisoLista(s)}</td><td>${esc(TIPO[s.tipo])}</td><td>${esc(seccS(s))}</td><td>${esc(s.cli)}</td><td>${esc(s.lin[0].desc)}${s.lin.length>1?' + '+(s.lin.length-1)+' más':''}</td><td>${fmtF(s.f)}</td><td>${fmtF(s.nec)}</td></tr>`).join('')}</tbody></table></div><div class="solo-mov">`+mias.map(s=>`<div class="card clic" onclick="verDet('${s.id}')">
+  <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(s.id)} · ${esc(TIPO[s.tipo])}</b><span>${avisoLista(s)} <span class="chip ${CHIP[s.estado]}">${esc(s.estado)}</span></span></div>
+  <small>${esc(seccS(s))} · ${esc(s.cli)}<br>${esc(s.lin[0].desc)}${s.lin.length>1?' + '+(s.lin.length-1)+' más':''} · enviada ${fmtF(s.f)}</small></div>`).join('')+'</div>':'<div class="vacio">Aún no has enviado solicitudes.</div>');}
+
+// ---------- comercial: nueva ----------
+let N=null;
+function nuevaSolicitud(){$('#avEnv').innerHTML='';N={tipo:null,secc:null,lin:[]};cabDer('<button class="volver" onclick="verInicio()">Cancelar</button>');
+ ['fCli','fObra','fFecha','fDir','fCom'].forEach(i=>$('#'+i).value='');$('#fObraBox').style.display='none';$('#fGrua').checked=false;CLISEL=null;OBRASEL=null;pintarHintCli();pintarTiendaSel();['fEnt','fCam'].forEach(i=>$('#'+i).value='');
+ document.querySelectorAll('#p-nueva .opc').forEach(o=>o.classList.remove('sel'));mostrar('p-nueva');irPaso(1);}
+function irPaso(n){$('#bQuien').style.display=YO.rol==='tienda'&&n===1?'':'none';[1,2,3,4].forEach(i=>$('#paso'+i).style.display=i===n?'block':'none');
+ [...$('#pasos').children].forEach((s,i)=>s.className=i+1<n?'ok':i+1===n?'on':'');}
+document.querySelectorAll('[data-tipo]').forEach(b=>b.onclick=()=>{if(!quienOk())return;N.tipo=b.dataset.tipo;document.querySelectorAll('[data-tipo]').forEach(o=>o.classList.toggle('sel',o===b));irPaso(2);});
+document.querySelectorAll('[data-secc]').forEach(b=>b.onclick=()=>{N.secc=b.dataset.secc;$('#fEnt').onchange();document.querySelectorAll('[data-secc]').forEach(o=>o.classList.toggle('sel',o===b));irPaso(3);});
+$('#fEnt').onchange=()=>{$('#fObraBox').style.display=$('#fEnt').value==='Entrega en obra'?'block':'none';pintarHintObra();};
+$('#fCli').oninput=()=>{CLISEL=null;OBRASEL=null;pintarHintCli();pintarHintObra();const r=buscarCli($('#fCli').value);const ul=$('#fCliRes');
+ ul.style.display=$('#fCli').value.trim()?'block':'none';
+ ul.innerHTML=r.map(c=>`<li data-c="${esc(c.c)}">${esc(c.n)}<br><small>Partner: ${esc(c.c)}${c.obras&&c.obras.length?' · '+c.obras.length+' obra(s) en LN':''}</small></li>`).join('')+'<li data-nuevo="1" style="color:var(--nar)">➕ No está en LN: cliente potencial (escribe el nombre)</li>';buscarCliRemoto($('#fCli').value);};
+$('#fCliRes').onclick=e=>{const li=e.target.closest('li');if(!li)return;
+ if(li.dataset.nuevo){CLISEL={c:'',n:$('#fCli').value.trim(),obras:[],nuevo:true};}else{CLISEL=CLI.find(c=>c.c===li.dataset.c);if(!CLISEL.obras)CLISEL.obras=[];$('#fCli').value=CLISEL.n;cargarObras(CLISEL);}
+ $('#fCliRes').style.display='none';OBRASEL=null;$('#fObra').value='';$('#fDir').value='';pintarHintCli();pintarHintObra();};
+const ejCli=()=>`<div class="ejs">Clientes de LN: código o cualquier palabra del nombre${CLI.length?'':' (cargando la lista…)'}.</div>`;
+function pintarHintCli(){$('#fCliHint').innerHTML=!CLISEL?ejCli():CLISEL.nuevo?'<span style="color:var(--nar)">◆ Cliente sin alta en LN (potencial).</span>':`<span style="color:var(--verde)">✔ Cliente de LN ${esc(CLISEL.c)}</span>${CLISEL.obras.length?` · ${CLISEL.obras.length} obra(s) en LN`:''}`;}
+function pintarHintObra(){const h=$('#fObraHint');const n=CLISEL?CLISEL.obras.length:0;
+ h.innerHTML=OBRASEL?`<span style="color:var(--verde)">✔ Obra de LN ${esc(OBRASEL.cod)}</span>`:$('#fObra').value.trim()||$('#fDir').value.trim()?'<span style="color:var(--nar)">◆ Obra nueva: sin registrar en LN.</span>':n?`Al tocar el campo salen las ${n} obras del cliente en LN (con pedidos en los últimos 6 meses). Si no está, escribe la obra nueva.`:'Escribe la obra y la dirección.';}
+function listaObras(){const ul=$('#fObraRes');if(!CLISEL||!CLISEL.obras.length){ul.style.display='none';return;}
+ const q=normT($('#fObra').value);const r=CLISEL.obras.filter(o=>!q||normT(o.cod+' '+o.obra+' '+o.mun+' '+o.cp).includes(q));
+ ul.style.display=r.length?'block':'none';
+ ul.innerHTML=r.map(o=>`<li data-c="${esc(o.cod)}">${esc(o.obra)}<br><small>${esc(o.cod)} · ${esc(o.dir)}, ${esc(o.cp)} ${esc(o.mun)} · última compra ${fmtF(o.ult)} · ${o.n} pedido(s)</small></li>`).join('');}
+$('#fObra').onfocus=listaObras;
+$('#fObra').oninput=()=>{OBRASEL=null;listaObras();pintarHintObra();};
+$('#fDir').oninput=()=>{if(OBRASEL){OBRASEL=null;}pintarHintObra();};
+$('#fObraRes').onclick=e=>{const li=e.target.closest('li');if(!li)return;OBRASEL=CLISEL.obras.find(o=>o.cod===li.dataset.c);
+ $('#fObra').value=OBRASEL.obra;$('#fDir').value=`${OBRASEL.dir}, ${OBRASEL.cp} ${OBRASEL.mun}`;$('#fObraRes').style.display='none';pintarHintObra();};
+function marcar(el,ok){el.classList.toggle('err',!ok);return ok;}
+function validarPaso3(){let ok=true;ok=(YO.rol==='tienda'||marcar($('#fTienda'),!!$('#fTienda').value))&&ok;ok=marcar($('#fCli'),!!CLISEL&&!!$('#fCli').value.trim())&&ok;if(!CLISEL)$('#fCliHint').innerHTML='<span style="color:var(--rojo)">Elige el cliente de la lista (o «No está en LN»).</span>'+ejCli();ok=marcar($('#fFecha'),!!$('#fFecha').value)&&ok;ok=marcar($('#fEnt'),!!$('#fEnt').value)&&ok;
+ if($('#fEnt').value==='Entrega en obra'){ok=marcar($('#fDir'),!!$('#fDir').value.trim())&&ok;}
+ if(!ok)return;N.lin=[];addLinea();irPaso(4);
+ $('#btnCalc').style.display=N.secc==='CON'?'inline-flex':'none';
+ $('#avisoTipo').innerHTML=N.tipo==='A'?'<div class="aviso az">Escribe el código LN y elige el artículo. Si no tienes el código, pulsa «No tengo el código LN». Después indica si es actualización de precio o precio por volumen.</div>':N.tipo==='B'?'<div class="aviso az">Elige el proveedor de la lista (dados de alta en LN). Al escribir su referencia, la app comprueba si el artículo ya existe en LN.</div>':'<div class="aviso az">Consulta genérica: solo es obligatoria la pregunta. Si buscas un producto, la cantidad y la prioridad (precio, calidad o plazo) ayudan a Compras.</div>';}
+function camposLinea(){let c=CAMPOS[N.secc].filter(x=>x[0]!=='ln').map(x=>x.slice());if(N.tipo==='C')c=c.map(x=>x[0]==='desc'?['desc','¿Qué necesitas saber o conseguir?','ob']:(x[0]==='prov'||x[0]==='ref')?[x[0],x[1],'na']:[x[0],x[1],'']);if(N.tipo==='B')c.splice(c.findIndex(x=>x[0]==='ref')+1,0,['ean','EAN','na']);return c;}
+function addLinea(){N.lin.push({});pintarLineas();}
+const PREF_ORIG=['Competencia','Precio que ya tiene el cliente','Otro'];
+function htmlRef(l){return `<div class="refp"><div class="rtit">💶 Precio de referencia <span style="color:var(--nar);font-weight:600;font-size:12px">opcional</span></div><small>Si el cliente ya tiene un precio o conoces el de la competencia, ponlo: Compras lo tendrá en cuenta como referencia al cotizar.</small>
+ <div class="grid2"><div><label class="l">Precio (€)</label><input class="i f" data-k="pref" type="number" step="0.001" min="0" value="${esc(l.pref)}" placeholder="0,00"></div><div><label class="l">Por unidad</label>${selUn('f','prefUn',l.prefUn||l.uni)}</div></div>
+ <div class="grid2"><div><label class="l">De dónde sale</label><select class="i f" data-k="prefOrig"><option value="">Elige…</option>${PREF_ORIG.map(o=>`<option ${l.prefOrig===o?'selected':''}>${o}</option>`).join('')}</select></div><div><label class="l">Detalle</label><input class="i f" data-k="prefDet" value="${esc(l.prefDet)}" placeholder="Competidor, oferta, fecha…"></div></div></div>`;}
+function refTxt(l){return l.pref?`<div class="refv">💶 Precio de referencia: <b>${eur(+l.pref)}</b>${l.prefUn?' / '+esc(l.prefUn):''}${l.prefOrig?' · '+esc(l.prefOrig):''}${l.prefDet?' · '+esc(l.prefDet):''}</div>`:'';}
+function quitarLinea(i){N.lin.splice(i,1);if(!N.lin.length)N.lin.push({});pintarLineas();}
+let PROV=[];
+function buscarRef(ref,prov){const q=(ref||'').trim().toLowerCase();if(q.length<3)return null;const L=prov?refsDe(prov):Object.values(REFS).flat();return alCAT((L||[]).find(a=>a.r.toLowerCase()===q))||null;}
+function usarArt(i,c,porRef){const a=CAT.find(x=>x.c===c);const l=N.lin[i];Object.assign(l,{art:a.c,desc:a.d,uni:a.u,prov:a.p,ref:a.r,porRef:!!porRef,provNuevo:false});pintarLineas();}
+function quitarArt(i){N.lin[i]={};pintarLineas();}
+function htmlExistente(l,i){const a=CAT.find(x=>x.c===l.art)||{c:l.art,d:l.desc,p:l.prov||'',r:l.ref||'',e:'',u:l.uni||''};
+ return `<div class="aviso verde" style="margin:6px 0">✔ ${l.porRef?'Ya existe en LN (encontrado por la referencia o el EAN)':'Artículo de LN'}: <b>${esc(a.c)}</b> ${esc(a.d)}<br><small>${[a.p,a.r&&'ref. '+a.r,a.e&&'EAN '+a.e,a.u&&'unidad: '+a.u].filter(Boolean).map(esc).join(' · ')}</small> <button class="x" onclick="quitarArt(${i})">Cambiar</button></div>
+ <label class="l">Motivo <span class="ob">*</span></label><select class="i f" data-k="mot" data-o="ob"><option value="">Elige…</option>${['Actualizar precio','Precio por volumen'].map(m=>`<option ${l.mot===m?'selected':''}>${m}</option>`).join('')}</select>
+ <div class="grid2"><div><label class="l">Cantidad según unidad <span class="ob">*</span></label><input class="i f" data-k="cant" data-o="ob" value="${esc(l.cant)}"></div><div><label class="l">Unidad <span class="ob">*</span></label>${selUn('f','uni',l.uni,'data-o="ob"')}</div></div>
+ ${l.mot==='Precio por volumen'?`<label class="l">Detalle del volumen <span class="ob">*</span></label><input class="i f" data-k="vol" data-o="ob" value="${esc(l.vol)}" placeholder="Ej.: 6.000 ud en 3 entregas, enero–marzo">`:''}
+ <label class="l">Observaciones</label><input class="i f" data-k="obs" value="${esc(l.obs)}">`;}
+function hintProv(l){return l.provNuevo?'<small style="color:var(--nar)">◆ Proveedor no dado de alta en LN: Compras lo revisará.</small>':PROV.some(p=>p.n===l.prov)?'<small style="color:var(--verde)">✔ Proveedor de LN</small>':'';}
+function hintEan(l,i){const q=String(l.ean||'').trim();const a=q.length>=8?alCAT((l.prov&&!l.provNuevo?(refsDe(l.prov)||[]):Object.values(REFS).flat()).find(x=>x.e===q)):null;return a?`<div class="aviso amb" style="margin-top:6px">Este EAN ya existe en LN: <b>${esc(a.c)}</b> ${esc(a.d)} (${esc(a.p)}). <button class="btn peq" onclick="usarArt(${i},'${a.c}',true)">Usar este artículo</button></div>`:'';}
+function hintRef(l,i){const a=buscarRef(l.ref,l.provNuevo?null:l.prov);return a?`<div class="aviso amb" style="margin-top:6px">Esta referencia ya existe en LN: <b>${esc(a.c)}</b> ${esc(a.d)} (${esc(a.p)}). <button class="btn peq" onclick="usarArt(${i},'${a.c}',true)">Usar este artículo</button></div>`:'';}
+const sinCeros=s=>String(s).replace(/\s/g,'').replace(/^0+/,'');
+function buscarArt(q,sinCod){q=q.toLowerCase().trim();if(!q)return[];const W=q.split(/\s+/);
+ return (sinCod?CAT.filter(a=>{const x=(a.e+' '+a.r+' '+a.d+' '+(a.k||'')).toLowerCase();return W.every(w=>x.includes(w));}):CAT.filter(a=>sinCeros(q)&&sinCeros(a.c).startsWith(sinCeros(q)))).slice(0,30);}
+function modoBus(i,sin){N.lin[i]={sinCod:sin};pintarLineas();}
+function ponEjemplo(sel,v){const e=$(sel);e.value=v;e.dispatchEvent(new Event('input'));}
+function htmlBuscar(l,i){
+ return `<label class="l">${l.sinCod?'EAN, referencia del proveedor o descripción':'Código LN'} <span class="ob">*</span></label><input class="i bus" id="bus${i}" data-i="${i}" ${l.sinCod?'placeholder="Mejor el EAN: es el dato más fiable"':'inputmode="numeric" placeholder="Ej.: 00001595"'} autocomplete="off"><ul class="res" id="res${i}" style="display:none"></ul><div id="nores${i}"></div>
+ <div class="ejs">${CAT.length?'Catálogo de LN: '+CAT.length.toLocaleString('es-ES')+' artículos.':'Cargando el catálogo de LN…'}</div>
+ <button class="btn peq" type="button" style="margin-top:8px" onclick="modoBus(${i},${!l.sinCod})">${l.sinCod?'← Tengo el código LN':'No tengo el código LN'}</button>`;}
+function pintarLineas(){
+ $('#lineas').innerHTML=N.lin.map((l,i)=>{
+  let h=`<div class="linea" data-i="${i}"><div class="lcab">Artículo ${i+1}${N.lin.length>1?`<button class="x" onclick="quitarLinea(${i})">Quitar</button>`:''}</div>`;
+  if(l.art)h+=htmlExistente(l,i);
+  else if(N.tipo==='A')h+=htmlBuscar(l,i);
+  else{
+   h+='<div class="gcampos">'+camposLinea().map(([k,t,o])=>{const lab=`<label class="l">${esc(t)} ${o==='ob'?'<span class="ob">*</span>':o==='na'?'<span class="na">◆ si lo sabes</span>':''}</label>`;
+    if(k==='prov')return lab+`<input class="i provi" data-o="${o}" value="${esc(l.prov)}" placeholder="Busca entre los proveedores de LN" autocomplete="off"><ul class="res" id="pres${i}" style="display:none"></ul><div id="hprov${i}">${hintProv(l)}</div>`;
+    if(k==='ref')return lab+`<input class="i f refi" data-k="ref" data-o="${o}" value="${esc(l.ref)}" autocomplete="off"><div id="href${i}">${hintRef(l,i)}</div>`;
+    if(k==='ean')return lab+`<input class="i f" data-k="ean" data-o="${o}" value="${esc(l.ean)}" inputmode="numeric" autocomplete="off"><div id="hean${i}">${hintEan(l,i)}</div>`;
+    if(k==='uni')return lab+selUn('f','uni',l.uni,`data-o="${o}"`)+(N.secc==='CON'?'<small style="color:var(--gris);font-size:11.5px">Las placas, en m².</small>':'');
+    const ph=PH[k]?(PH[k][N.secc]||PH[k].x):'';
+    return lab+`<input class="i f" data-k="${k}" data-o="${o}" value="${esc(l[k])}" placeholder="${esc(ph)}">`;}).map(x=>'<div>'+x+'</div>').join('')+'</div>';
+   if(N.tipo==='C')h+=`<label class="l">Prioridad</label><select class="i f" data-k="prio"><option value="">Elige…</option>${['Precio','Calidad','Plazo de entrega'].map(p=>`<option ${l.prio===p?'selected':''}>${p}</option>`).join('')}</select>`;
+  }
+  if(l.art||N.tipo!=='A')h+=htmlRef(l);
+  return h+'</div>';}).join('');
+ document.querySelectorAll('#lineas .f').forEach(el=>el.oninput=el.onchange=ev=>{const i=+el.closest('.linea').dataset.i,l=N.lin[i];l[el.dataset.k]=el.value;
+  if(el.dataset.k==='mot'&&ev&&ev.type==='change')pintarLineas();
+  if(el.dataset.k==='ref')$('#href'+i).innerHTML=hintRef(l,i);if(el.dataset.k==='ean')$('#hean'+i).innerHTML=hintEan(l,i);
+  if(el.dataset.k==='uni'&&!l.prefUn){const pu=el.closest('.linea').querySelector('[data-k=prefUn]');if(pu)pu.value=el.value;}});
+ document.querySelectorAll('#lineas .provi').forEach(el=>{const i=+el.closest('.linea').dataset.i,ul=$('#pres'+i);
+  el.oninput=()=>{const l=N.lin[i];l.prov=el.value;l.provNuevo=false;const q=el.value.toLowerCase().trim();const r=q?PROV.filter(p=>(p.c+' '+p.n).toLowerCase().includes(q)).slice(0,30):[];
+   ul.style.display=q?'block':'none';ul.innerHTML=r.map(p=>`<li data-n="${esc(p.n)}">${esc(p.n)} <small>${p.c}</small></li>`).join('')+`<li data-nuevo="1" style="color:var(--nar)">➕ No está en la lista: proveedor no dado de alta</li>`;
+   $('#hprov'+i).innerHTML=hintProv(l);$('#href'+i).innerHTML=hintRef(l,i);};
+  ul.onclick=e=>{const li=e.target.closest('li');if(!li)return;const l=N.lin[i];if(li.dataset.nuevo){l.provNuevo=true;}else{l.prov=li.dataset.n;l.provNuevo=false;el.value=l.prov;}ul.style.display='none';$('#hprov'+i).innerHTML=hintProv(l);$('#href'+i).innerHTML=hintRef(l,i);};});
+ document.querySelectorAll('#lineas .bus').forEach(el=>el.oninput=()=>{const i=+el.dataset.i,r=buscarArt(el.value,N.lin[i].sinCod);const ul=$('#res'+i);
+  $('#nores'+i).innerHTML=el.value.trim()&&!r.length?(CAT.length?'<small style="color:var(--nar)">◆ No está en el catálogo de LN. Si es un artículo nuevo, vuelve al paso 1 y elige «Artículo nuevo».</small>':'<small>Cargando el catálogo de LN…</small>'):'';ul.style.display=r.length?'block':'none';
+  ul.innerHTML=r.map(a=>`<li data-c="${a.c}">${esc(a.d)}<br><small>${[a.c,a.p,a.r&&'ref. '+a.r,a.e&&'EAN '+a.e,a.u].filter(Boolean).map(esc).join(' · ')}</small></li>`).join('');
+  ul.onclick=e=>{const li=e.target.closest('li');if(li)usarArt(i,li.dataset.c,false);};});
+}
+function enviarSolicitud(){let ok=true,sinArt=false;
+ document.querySelectorAll('#lineas .linea').forEach(div=>{const l=N.lin[+div.dataset.i];
+  const pr=div.querySelector('[data-k=pref]');if(pr){const hay=!!pr.value;if(hay&&!l.prefUn)l.prefUn=div.querySelector('[data-k=prefUn]').value;if(!hay){delete l.pref;}
+   ok=marcar(div.querySelector('[data-k=prefOrig]'),!hay||!!l.prefOrig)&&ok;ok=marcar(pr,!hay||+pr.value>0)&&ok;ok=marcar(div.querySelector('[data-k=prefUn]'),!hay||!!l.prefUn)&&ok;}
+  if(N.tipo==='A'&&!l.art){ok=marcar(div.querySelector('.bus'),false)&&ok;sinArt=true;return;}
+  div.querySelectorAll('.f').forEach(el=>{if(el.dataset.o==='ob')ok=marcar(el,!!(el.value||'').trim())&&ok;});
+  const pv=div.querySelector('.provi');if(pv){const vacio=!(l.prov||'').trim();const valido=l.provNuevo||PROV.some(p=>p.n===l.prov);
+   ok=marcar(pv,pv.dataset.o==='ob'?(!vacio&&valido):(vacio||valido))&&ok;}});
+ if(!ok){alert(sinArt?'Falta elegir el artículo en la lista de resultados.':'Faltan campos obligatorios (marcados en rojo).');return;}
+ hoy=new Date();const f=hoy.toISOString();const quien=YO.rol==='tienda'?$('#fVend').value.trim():ME.com.nom,ti=tiendaSel();const aviso=YO.rol==='tienda'?$('#fCorreo').value.trim().toLowerCase():YO.email;if(YO.rol==='tienda'){localStorage.setItem('cot_vend',quien);localStorage.setItem('cot_correo',aviso);}else localStorage.setItem('cot_tienda',ti);const obra=$('#fEnt').value==='Entrega en obra';
+ const tipo=N.tipo==='B'&&N.lin.every(l=>l.art)?'A':N.tipo;const hist=[[f,'Enviada por '+quien+(YO.rol==='tienda'?' ('+ti+')':'')]];
+ if(tipo!==N.tipo)hist.push([f,'Pasa a «artículo existente»: todas las referencias ya estaban en LN']);
+ const nueva=({tipo,secc:N.secc,sol:quien,solEmail:YO.email,avisoA:aviso,solRol:YO.rol,plt:YO.plt,tienda:ti,region:(TIENDAS.find(x=>x.nombre===ti)||{}).region||'',cli:$('#fCli').value,cliCod:CLISEL.c,cliNuevo:!!CLISEL.nuevo,obra:obra?$('#fObra').value:'',obraCod:obra&&OBRASEL?OBRASEL.cod:'',nec:$('#fFecha').value,ent:$('#fEnt').value,dir:obra?$('#fDir').value:'',cam:$('#fCam').value,grua:obra&&$('#fGrua').checked,
+  estado:'Enviada',f,lin:N.lin.map(l=>({...l})),hist,msgs:$('#fCom').value.trim()?[[quien,f,$('#fCom').value.trim()]]:[]});
+ const bt=document.querySelector('#paso4 .btn.prim');bt.disabled=true;bt.textContent='Enviando…';
+ crearSol(nueva).then(id=>enviada(id)).catch(e=>alert('No se ha podido enviar: '+FB.errorTxt(e))).finally(()=>{bt.disabled=false;bt.textContent='Enviar a Compras';});}
+
+// ---------- comentario de la prueba (correo a Rossy) ----------
+const COMENT_A='rossy.cuenca@bigmat.biz';
+function abrirCorreo(o){$('#mcPara').value=o.para;$('#mcAsu').value=o.asunto;$('#mcTxt').value=o.cuerpo;$('#mcMsg').innerHTML='';$('#mCorreo').classList.add('on');}
+const mcQ=()=>'subject='+encodeURIComponent($('#mcAsu').value)+'&body='+encodeURIComponent($('#mcTxt').value.replace(/\n/g,'\r\n'));
+const urlWeb=()=>'https://outlook.office.com/mail/deeplink/compose?to='+encodeURIComponent($('#mcPara').value)+'&'+mcQ();
+const urlApp=()=>'mailto:'+$('#mcPara').value+'?'+mcQ();
+$('#mcWeb').onclick=()=>window.open(urlWeb(),'_blank','noopener');
+$('#mcApp').onclick=()=>{location.href=urlApp();};
+$('#mcCer').onclick=()=>$('#mCorreo').classList.remove('on');
+$('#mcCop').onclick=async()=>{const txt='Para: '+$('#mcPara').value+'\nAsunto: '+$('#mcAsu').value+'\n\n'+$('#mcTxt').value;let ok=false;
+ try{await navigator.clipboard.writeText(txt);ok=true;}catch(e){const a=document.createElement('textarea');a.value=txt;$('#mCorreo').appendChild(a);a.select();try{ok=document.execCommand('copy');}catch(e2){}a.remove();}
+ $('#mcMsg').innerHTML=ok?'<div class="aviso verde" style="margin-top:8px">✔ Copiado. Pégalo en un correo nuevo.</div>':'<div class="aviso amb" style="margin-top:8px">No se ha podido copiar. Selecciona el texto a mano.</div>';};
+// ---------- avisos automáticos: los envía la VM desde retail@ (Rossy, 17/12/2026). La maqueta solo los enseña ----------
+// Estilos en línea y tablas: es lo que Outlook pinta bien. Todo lo que escribe el usuario va con esc().
+const cel=(n,v,c)=>`<td style="padding:8px 10px;border:1px solid #dfe5ef;background:#fff;position:static;white-space:normal"><span style="font-size:11px;color:#646568">${n}</span><br><b style="font-size:${c?19:15}px;color:${c||'#1a1a2e'}">${v}</b></td>`;
+function marcoCorreo(tit,cuerpo){return `<div style="border:1px solid #dfe5ef;border-radius:10px;overflow:hidden;font-size:14px"><div style="background:#003880;color:#fff;padding:10px 14px;display:flex;gap:10px;align-items:center"><img src="${document.querySelector('.cab img').src}" alt="BigMat" style="height:28px;background:#fff;border-radius:4px;padding:2px"><b style="color:#fff;font-size:16px">${tit}</b></div><div style="padding:12px 14px">${cuerpo}<p style="margin:14px 0 4px"><span class="btn prim peq" style="pointer-events:none">Abrir en la app</span></p></div></div>`;}
+const refCorreo=l=>l.pref?`<br><span style="color:#9a5b00">Precio de referencia: <b style="color:inherit">${eur(+l.pref)}</b>${l.prefUn?' / '+esc(l.prefUn):''}${l.prefOrig?' · '+esc(l.prefOrig.toLowerCase()):''}</span>`:'';
+function correoSol(s){return {para:respS(s)+' · Compras',resp:paraSol(s),asunto:`[Cotizaciones] ${s.der?'Derivada · ':''}${s.id} · ${SECC[s.secc]} · ${s.cli}`,
+ html:marcoCorreo((s.der?'Solicitud derivada ':'Nueva solicitud ')+esc(s.id),`${s.der?`<div style="background:#fff4d6;color:#6b4a00;border-radius:8px;padding:8px 12px;margin:0 0 10px">↪ <b>Te la deriva ${esc(s.der.por)}</b>, desde ${esc(s.der.de)}${s.der.nota?`.<br>Nota: ${esc(s.der.nota)}`:'.'}</div>`:''}<p style="margin:0 0 8px"><b>${esc(s.sol)}</b> (${esc(s.tienda)}) pide: <b>${esc(TIPO[s.tipo])}</b></p>
+  <table style="border-collapse:collapse"><tr>${cel('Necesaria el',fmtL(s.nec),'#E0001B')}${cel('Cliente',esc(s.cli))}${cel('Entrega',esc(s.ent)+(s.grua?' · con grúa':'')+(s.cam?' · '+esc(s.cam):''))}</tr></table>${s.dir?`<p style="margin:8px 0 0">Dirección: ${esc(s.dir)}</p>`:''}
+  <ul style="margin:10px 0;padding-left:18px">${s.lin.map(l=>`<li style="margin-bottom:6px"><b>${esc(l.desc)}</b>${l.cant?' · '+esc(l.cant)+' '+esc(l.uni||''):''}${refCorreo(l)}</li>`).join('')}</ul>`)};}
+function correoResp(s){const soloTxt=s.estado==='Respondida';return {para:paraSol(s),resp:respS(s),asunto:`[Cotizaciones] ${s.id} ${soloTxt?'respondida':'cotizada'} · ${s.cli}`,
+ html:marcoCorreo(`${esc(s.id)} ${soloTxt?'respondida':'cotizada'}`,`<p style="margin:0 0 8px">Compras ha contestado tu solicitud de <b>${esc(s.cli)}</b>.</p>`+s.lin.map(lineaCorreo(s)).join('')+(conP(s).length?`<p style="margin:16px 0 6px;font-size:15px;color:#003880"><b>Transporte</b></p>${resumenTte(s)}`:''))};}
+function correoDer(s){return {para:paraSol(s),resp:respS(s),asunto:`[Cotizaciones] ${s.id} · ahora la lleva ${SECC[s.secc]} · ${s.cli}`,
+ html:marcoCorreo('Tu solicitud '+esc(s.id)+' ha cambiado de sección',`<p style="margin:0 0 8px">Compras ha pasado tu solicitud de <b>${esc(s.cli)}</b> de ${esc(s.der.de)} a <b>${esc(SECC[s.secc])}</b>. Ahora la lleva <b>${esc(respS(s))}</b>.</p>${s.der.nota?`<p style="margin:0 0 8px">Nota: ${esc(s.der.nota)}</p>`:''}<p style="margin:0">No tienes que hacer nada: te avisaremos cuando te contesten.</p>`)};}
+const lineaCorreo=s=>l=>{const r=l.r||{};return `<p style="margin:12px 0 4px"><b>${esc(l.desc)}</b>${l.cant?' · '+esc(l.cant)+' '+esc(l.uni||''):''}</p>${r.txt?`<p style="margin:0 0 6px;white-space:pre-wrap">${esc(r.txt)}</p>`:''}${conPrecio(s,l)?`${r.prop?`<p style="margin:0 0 6px">Artículo propuesto: <b>${esc(r.prop)}</b>${r.codLN?' · código LN '+esc(r.codLN):''}</p>`:''}<table style="border-collapse:collapse"><tr>${cel('Precio de venta',eur(pvFin(r))+' / '+esc(r.un),'#1a7a3a')}${impCot(l)!=null?cel('Importe · '+esc(l.cant)+' '+esc(l.uni),eur(impCot(l)),'#1a7a3a'):''}${cel('Plazo',esc(plz(r.plazo)))}${cel('Válido hasta',fmtL(r.valid),'#9a5b00')}</tr></table>`:''}`;};
+function correoDerA(s,j){const D=j==null?s.ultDer:s.ders[j],L=D.I.map(i=>s.lin[i]);return {para:(D.a||respT(D.k))+' · Compras',resp:paraSol(s),asunto:`[Cotizaciones] Derivados ${L.length} artículo${L.length>1?'s':''} · ${s.id} · ${SECC[D.k]} · ${s.cli}`,
+ html:marcoCorreo(`Te derivan ${L.length} de ${s.lin.length} artículos · ${esc(s.id)}`,`<div style="background:#fff4d6;color:#6b4a00;border-radius:8px;padding:8px 12px;margin:0 0 10px">↪ <b>Te los deriva ${esc(D.por)}</b>, desde ${esc(D.de)}${D.nota?`.<br>Nota: ${esc(D.nota)}`:'.'}<br>El resto de la solicitud lo contesta otra sección.</div><p style="margin:0 0 8px"><b>${esc(s.sol)}</b> (${esc(s.tienda)}) pide: <b>${esc(TIPO[s.tipo])}</b></p>
+  <table style="border-collapse:collapse"><tr>${cel('Necesaria el',fmtL(s.nec),'#E0001B')}${cel('Cliente',esc(s.cli))}${cel('Entrega',esc(s.ent)+(s.grua?' · con grúa':'')+(s.cam?' · '+esc(s.cam):''))}</tr></table>
+  <ul style="margin:10px 0;padding-left:18px">${L.map(l=>`<li style="margin-bottom:6px"><b>${esc(l.desc)}</b>${l.cant?' · '+esc(l.cant)+' '+esc(l.uni||''):''}${refCorreo(l)}</li>`).join('')}</ul>`)};}
+function correoDerAS(s,j){const D=j==null?s.ultDer:s.ders[j],L=D.I.map(i=>s.lin[i]);return {para:paraSol(s),resp:D.a||respT(D.k),asunto:`[Cotizaciones] ${s.id} · ${L.length>1?L.length+' artículos pasan':'un artículo pasa'} a ${SECC[D.k]} · ${s.cli}`,
+ html:marcoCorreo('Parte de tu solicitud '+esc(s.id)+' cambia de sección',`<p style="margin:0 0 8px">Compras ha pasado ${L.length>1?'estos artículos':'este artículo'} de tu solicitud de <b>${esc(s.cli)}</b> a <b>${esc(SECC[D.k])}</b>. ${L.length>1?'Los':'Lo'} lleva <b>${esc(D.a||respT(D.k))}</b>:</p><ul style="margin:0 0 8px;padding-left:18px">${L.map(l=>`<li>${esc(l.desc)}</li>`).join('')}</ul>${D.nota?`<p style="margin:0 0 8px">Nota: ${esc(D.nota)}</p>`:''}<p style="margin:0">Es la misma solicitud, con el mismo número. No tienes que hacer nada: te avisaremos cada vez que conteste una sección.</p>`)};}
+function correoParc(s){const P=s.parc,L=P.I.map(i=>s.lin[i]),pend=s.lin.filter(l=>!l.ok);
+ return {para:paraSol(s),resp:P.a||respT(P.k),asunto:`[Cotizaciones] ${s.id} · ${SECC[P.k]} contesta ${L.length} de ${s.lin.length} artículos · ${s.cli}`,
+ html:marcoCorreo(`${esc(s.id)} · respuesta de ${esc(SECC[P.k])}`,`<p style="margin:0 0 8px">${esc(SECC[P.k])} ha contestado <b>${L.length} de ${s.lin.length}</b> artículos de tu solicitud de <b>${esc(s.cli)}</b>.</p>`+L.map(lineaCorreo(s)).join('')
+  +`<p style="margin:14px 0 4px"><b>Pendientes</b></p><ul style="margin:0 0 8px;padding-left:18px">${pend.map(l=>`<li>${esc(l.desc)} · lo contesta ${esc(SECC[secL(s,l)])}</li>`).join('')}</ul>${okL(s).length?`<p style="margin:16px 0 6px;font-size:15px;color:#003880"><b>Transporte de lo contestado</b></p>${resumenTte(s,okL(s))}<p style="margin:8px 0 0;font-size:12.5px;color:#646568">Cada parte llega con su transporte. Con la última respuesta recibirás el total de toda la solicitud.</p>`:''}`)};}
+function correoOf(s){return {para:paraSol(s),resp:respS(s),asunto:`[Cotizaciones] ${s.id} · ya puedes hacer la oferta · ${s.cli}`,
+ html:marcoCorreo('Ya puedes hacer la oferta · '+esc(s.id),`<p style="margin:0 0 10px">Compras ha terminado las altas de <b>${esc(s.cli)}</b>. Estos son los datos para la oferta en LN:</p>${tablaOf(s)}<p style="margin:16px 0 6px;font-size:15px;color:#003880"><b>Transporte y total</b></p>${resumenTte(s)}`)};}
+const cabCorreo=c=>`<p style="font-size:12.5px;color:#646568;margin:0 0 8px">De: ${esc(REMITE)}<br>Para: ${esc(c.para)}<br>Si se responde al correo, llega a: ${esc(c.resp)}<br>Asunto: <b style="color:#1a1a2e">${esc(c.asunto)}</b></p>${c.html}`;
+function verAviso(k,id,j){const s=SOL.find(x=>x.id===id);$('#maTxt').innerHTML=cabCorreo(k==='derA'?correoDerA(s,j):k==='derAS'?correoDerAS(s,j):k==='parc'?correoParc(s):k==='sol'?correoSol(s):k==='of'?correoOf(s):k==='der'?correoDer(s):correoResp(s))+'<p style="font-size:12px;color:#646568">Vista previa del correo que envía el sistema desde retail@bigmat.biz.</p>';$('#mAviso').classList.add('on');}
+
+// ---------- detalle (comercial) ----------
+function lineaTexto(l){return [l.art||l.altaLN,l.prov,l.ref,l.ean&&('EAN '+l.ean),l.mod,l.med,l.form,l.plazo&&('plazo '+l.plazo),l.prio&&('prioridad '+l.prio.toLowerCase()),l.mot,l.vol&&('volumen: '+l.vol),l.provNuevo&&'⚠ proveedor no dado de alta en LN',l.porRef&&'encontrado en LN por referencia o EAN'].filter(Boolean).map(esc).join(' · ');}
+function cabeceraSol(s){return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(s.id)} · ${esc(TIPO[s.tipo])} · ${esc(seccS(s))}</b><span class="chip ${CHIP[s.estado]}">${esc(s.estado)}</span></div>
+ <small>${esc(s.cli)}${s.cliCod?' ('+esc(s.cliCod)+')':''}${s.cliNuevo?' · ◆ cliente sin alta en LN':''}${s.obra?' · '+esc(s.obra):''}${s.obraCod?' ('+esc(s.obraCod)+')':(s.obra&&s.ent==='Entrega en obra'&&s.obraCod===''?' · obra nueva':'')}<br>Solicita ${esc(s.sol)} · necesario el ${fmtL(s.nec)} · ${esc(s.ent)}${s.dir?' ('+esc(s.dir)+')':''}${s.grua?' · <b style="color:inherit">con grúa</b>':''}${s.cam?' · transporte: '+esc(s.cam):''}</small></div>`;}
+function hiloHtml(s,yo){return `<div class="tit">Mensajes</div>${s.msgs.length?s.msgs.map(m=>`<div class="msg ${m[0]===yo?'yo':'otro'}"><small>${esc(m[0])} · ${fmtF(m[1])}</small>${esc(m[2])}</div>`).join(''):'<div class="vacio">Sin mensajes.</div>'}
+ <div class="fila"><input class="i" id="mTxt" placeholder="Escribe un mensaje" style="flex:1"><button class="btn peq" onclick="enviarMsg('${s.id}')">Enviar</button></div>`;}
+function enviarMsg(id){const yo=rol==='com'?persona():ME.cmp.nom;if(yo==null)return;const t=$('#mTxt').value.trim();if(!t)return;const s=SOL.find(x=>x.id===id);s.msgs.push([yo,hoy.toISOString(),t,rol==='cmp'?'c':'s']);rol==='com'?verDet(id):verResp(id);}
+function avisoDet(s){if(!multi(s)||CERR.includes(s.estado))return '';const G=grupos(s).filter(g=>!g.ok);
+ return `<div class="aviso az">Tu solicitud la contestan ${grupos(s).length} secciones: ${esc(seccS(s))}. ${nOk(s)?`Ya tienes ${nOk(s)} de ${s.lin.length} artículos contestados; falta lo de ${esc(G.map(g=>SECC[g.k]).join(' y '))}.`:'Te avisamos por correo cada vez que conteste una.'} Cada parte llega con el transporte de sus artículos.</div>`;}
+function verDet(id,recien){ABIERTA=id;const s=SOL.find(x=>x.id===id);if(!s)return verInicio();if(esMiaL(s)&&s.actSol&&(!s.vistoSol||s.vistoSol<s.actSol))s.vistoSol=new Date().toISOString();cabDer('<button class="volver" onclick="verInicio()">← Mis solicitudes</button>');
+ const cot=CERR.includes(s.estado),cotL=l=>cot||!!l.ok;
+ let h=`<div class="col2"><div><div class="sec">${barraPersona(s)}${recien?`<div class="aviso verde">✅ Solicitud enviada. La recibe <b style="color:inherit">${esc(respS(s))}</b> (${esc(seccS(s))}). El aviso por correo sale solo.<br><button class="btn verde" style="margin-top:8px" onclick="verAviso('sol','${s.id}')">👁 Ver el correo que recibe Compras</button></div>`:''}${avisoDet(s)}${!CERR.includes(s.estado)&&s.der&&!multi(s)?`<div class="aviso az">↪ Compras la ha pasado a <b style="color:inherit">${esc(SECC[s.secc])}</b>. Ahora la lleva ${esc(respS(s))}.${s.der.nota?' Nota: '+esc(s.der.nota):''}</div>`:''}${avisaCad(s)?`<div class="aviso amb">${chipCad(s)} Si el cliente la quiere, haz la oferta en LN antes del ${fmtL(minVal(s))}.</div>`:''}${cabeceraSol(s)}</div><div class="sec"><div class="tit">Artículos</div>`;
+ h+=s.lin.map((l,i)=>{let t=`<div class="card"><b>${i+1}. ${esc(l.desc)}</b><small>${lineaTexto(l)}${l.cant?`<br>Cantidad: ${esc(l.cant)} ${esc(l.uni||'')}`:''}${l.obs?' · '+esc(l.obs):''}</small>${refTxt(l)}${multi(s)&&!cot?`<small style="margin-top:6px;color:${l.ok?'var(--verde)':'var(--gris)'}">${l.ok?'✓ Contestado por '+esc(SECC[secL(s,l)]):'⏳ Lo contesta '+esc(SECC[secL(s,l)])+' ('+esc(asgL(s,l)||respT(secL(s,l)))+')'}</small>`:''}`;
+  if(cotL(l)&&l.r&&l.r.txt)t+=`<div class="aviso verde" style="margin:8px 0 0;white-space:pre-wrap"><b style="color:inherit">Respuesta de Compras:</b> ${esc(l.r.txt)}</div>`;
+  if(cotL(l)&&conPrecio(s,l)){const r=l.r;t+=`${r.prop?`<p style="margin:8px 0 0;font-size:13px">Artículo propuesto: <b>${esc(r.prop)}</b>${r.codLN?' · código LN '+esc(r.codLN):''}</p>`:''}<div class="pv"><span>Precio de venta<br><b>${eur(pvFin(r))}</b> / ${esc(r.un)}</span>${impCot(l)!=null?`<span>Importe · ${esc(l.cant)} ${esc(l.uni)}<br><b>${eur(impCot(l))}</b></span>`:''}<span>Plazo<br><b style="color:#1a1a2e;font-size:14px">${esc(plz(r.plazo))}</b></span><span>Válido hasta<br><b style="color:#1a1a2e;font-size:14px">${fmtL(r.valid)}</b></span></div>`;}
+  return t+'</div>';}).join('');
+ h+='</div>';
+ if(!cot&&multi(s)&&okL(s).length)h+=`<div class="sec"><div class="tit">Transporte y total de lo contestado</div><div class="card" style="font-size:13px">${resumenTte(s,okL(s))}</div></div>`;
+ if(cot&&conP(s).length)h+=`<div class="sec"><div class="tit">Transporte y total</div><div class="card" style="font-size:13px">${resumenTte(s)}</div></div>`;
+ h+='</div><div>'+htmlCierre(s);
+ h+=`<div class="sec"><div class="tit">Seguimiento</div><div class="tl">${s.hist.map(x=>`<div>${esc(x[1])}<br><small>${new Date(x[0]).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</small></div>`).join('')}</div></div>`;
+ h+=`<div class="sec">${hiloHtml(s,yoNom())}</div>`;
+ $('#p-det').innerHTML=h+'</div></div>';mostrar('p-det');}
+function cambiar(id,est,txt){const p=rol==='com'&&!txt?persona():'';if(p==null)return;const s=SOL.find(x=>x.id===id);s.estado=est;s.hist.push([hoy.toISOString(),txt||(est+(rol==='com'?' (lo indica '+p+')':''))]);rol==='com'?verDet(id):verResp(id);}
+// ---------- cierre del circuito ----------
+const txtRes=l=>l.res?l.res.e==='Vendido'?`✔ Vendido${l.res.parte?' en parte':''}${l.res.of?' · oferta '+esc(l.res.of):''}${l.res.ov?' · pedido '+esc(l.res.ov):''}${l.res.imp!=null?' · '+eur(l.res.imp):''}${l.res.via==='manual'?' (importe cotizado, hasta leerlo de LN)':''}`:`✗ Perdido · ${esc(l.res.mot)}${l.res.det?': '+esc(l.res.det):''}`:'';
+function htmlCierre(s){const L=conP(s);if(!L.length||![...ABIERTAS,'Vendida','Vendida en parte','Perdida','Sin respuesta'].includes(s.estado))return '';
+ const ab=[...ABIERTAS,'Sin respuesta'].includes(s.estado),of=L.some(l=>l.res&&l.res.of),ven=L.some(l=>l.res&&l.res.e==='Vendido');
+ const P=[['Cotizada',true],['Oferta en LN',of||ven],['Pedido',ven],['Resultado',L.every(l=>l.res)]];
+ let h=`<div class="sec"><div class="tit">Cierre: ¿en qué ha quedado?</div><div class="pasos" style="padding:0 0 8px;background:none">${P.map(([n,ok])=>`<span class="${ok?'ok':''}">${ok?'✓ ':''}${n}</span>`).join('')}</div>`;
+ if(s.estado==='Cotizada')h+=`<div class="fila" style="margin:0 0 8px"><button class="btn verde" onclick="cambiar('${s.id}','Aceptada')">✓ El cliente la acepta</button></div>`;
+ if(listaOf(s))h+=`<div class="card"><b>${trasAlta(s)?'✅ Ya puedes hacer la oferta':'Datos para la oferta en LN'}</b><div style="margin-top:8px;font-size:13px">${tablaOf(s)}</div></div>`;
+ else if(['Cotizada','Aceptada'].includes(s.estado)&&L.some(l=>altaPend(s,l)))h+=`<div class="aviso az">${s.estado==='Aceptada'?'Compras está dando de alta el artículo en LN. Te avisará por correo con los códigos para hacer la oferta.':'Si el cliente la acepta, márcalo aquí: Compras dará de alta el artículo en LN y te avisará con los códigos.'}</div>`;
+ if(ab)h+=`<div class="aviso az">Al hacer la oferta en LN, escribe <b>${esc(s.id)}</b> en «Referencia B». Cuando la oferta pase a pedido, esta cotización se cierra sola.</div>`;
+ h+=L.map(l=>{const i=s.lin.indexOf(l);let c=`<div class="card" data-c="${i}"><b>${esc(l.desc)}</b>`;
+  if(l.res)c+=`<small style="font-size:13px;color:${l.res.e==='Vendido'?'var(--verde)':'var(--rojo)'}">${txtRes(l)}</small>`;
+  else if(l.ln)c+=`<div class="aviso amb" style="margin:8px 0 0">🔎 <b style="color:inherit">Posible venta:</b> este cliente compró ${esc(l.ln.cant)} ${esc(l.uni)} el ${fmtF(l.ln.f)} (pedido ${esc(l.ln.ov)}, ${eur(l.ln.imp)}), sin pasar por la oferta. ¿Es por esta cotización?<div class="fila"><button class="btn verde peq" onclick="confLN('${s.id}',${i},true)">✓ Sí, es esta</button><button class="btn rojo peq" onclick="confLN('${s.id}',${i},false)">✗ No</button></div></div>`;
+  else if(altaPend(s,l)&&s.estado==='Aceptada')c+='<small>⏳ Compras tiene que darlo de alta en LN antes de hacer la oferta.</small>';
+  else if(ab)c+=`<div class="grid2"><div><label class="l">Resultado</label><select class="i" data-q="e" onchange="verMot(this)"><option value="">Elige…</option><option>Vendido</option><option>Perdido</option></select></div><div><div class="cv" style="display:none"><label class="l">Nº de oferta, pedido o tique <span class="ob">*</span></label><input class="i" data-q="doc"></div><div class="cm" style="display:none"><label class="l">Motivo <span class="ob">*</span></label><select class="i" data-q="mot"><option value="">Elige…</option>${MOTIVOS.map(x=>`<option>${x}</option>`).join('')}</select></div></div></div><div class="cm" style="display:none"><label class="l">Detalle</label><input class="i" data-q="det" placeholder="A quién compró, a qué precio…"></div>`;
+  return c+'</div>';}).join('');
+ if(ab&&L.some(l=>!l.res&&!l.ln&&!(altaPend(s,l)&&s.estado==='Aceptada')))h+=`<div class="fila"><button class="btn prim" onclick="guardarRes('${s.id}')">Guardar resultado</button></div>`;
+ return h+'</div>';}
+function verMot(el){const c=el.closest('.card');c.querySelectorAll('.cv').forEach(x=>x.style.display=el.value==='Vendido'?'block':'none');c.querySelectorAll('.cm').forEach(x=>x.style.display=el.value==='Perdido'?'block':'none');}
+function guardarRes(id){const p=persona();if(p==null)return;const s=SOL.find(x=>x.id===id);let ok=true,n=0;const R=[];
+ document.querySelectorAll('#p-det .card[data-c]').forEach(c=>{const e=c.querySelector('[data-q=e]');if(!e||!e.value)return;n++;const l=s.lin[+c.dataset.c],v=k=>c.querySelector(`[data-q=${k}]`).value.trim();
+  if(e.value==='Vendido'){ok=marcar(c.querySelector('[data-q=doc]'),!!v('doc'))&&ok;R.push([l,{e:'Vendido',via:'manual',ov:v('doc'),imp:impCot(l)}]);}
+  else{ok=marcar(c.querySelector('[data-q=mot]'),!!v('mot'))&&ok;R.push([l,{e:'Perdido',mot:v('mot'),det:v('det')}]);}});
+ if(!n){alert('Elige el resultado de al menos un artículo.');return;}if(!ok){alert('Faltan datos (marcados en rojo).');return;}
+ R.forEach(([l,r])=>{l.res=r;s.hist.push([hoy.toISOString(),`${l.desc}: ${r.e.toLowerCase()}${r.mot?' ('+r.mot.toLowerCase()+')':''} · lo indica ${p}`]);});ponEstado(s);verDet(id);}
+function confLN(id,i,si){const p=persona();if(p==null)return;const s=SOL.find(x=>x.id===id),l=s.lin[i];if(si){l.res={e:'Vendido',via:'venta',ov:l.ln.ov,imp:l.ln.imp,parte:+l.ln.cant<+l.cant};s.hist.push([hoy.toISOString(),`Venta confirmada: pedido ${l.ln.ov} (sin pasar por la oferta) · lo indica ${p}`]);}else s.hist.push([hoy.toISOString(),`El pedido ${l.ln.ov} no es de esta cotización · lo indica ${p}`]);delete l.ln;ponEstado(s);verDet(id);}
+function simLN(id,via){const s=SOL.find(x=>x.id===id),n=id.slice(-3);
+ if(conP(s).some(l=>!l.res&&altaPend(s,l))){alert('Es un artículo nuevo: antes Compras tiene que darlo de alta en LN.');return;}
+ conP(s).filter(l=>!l.res).forEach(l=>{if(via==='oferta')l.res={e:'Vendido',via,of:'OF-EJ-'+n,ov:'PV-EJ-'+n,imp:impCot(l)};else l.ln={via,ov:'PV-EJ-'+n,f:isoD(hoy),cant:l.cant,imp:impCot(l)};if(via==='oferta')delete l.ln;});
+ s.hist.push([hoy.toISOString(),via==='oferta'?`LN: oferta OF-EJ-${n} procesada → pedido PV-EJ-${n} (origen Ofertas)`:`LN: posible venta en el pedido PV-EJ-${n}`]);ponEstado(s);verDet(id);}
+
+// ---------- filtros (desplegable con casillas, Todas/Ninguna) ----------
+let REGS=[];
+const F={reg:new Set(REGS),secc:new Set(Object.keys(SECC)),resp:new Set(PERS),estado:new Set(ESTADOS),tipo:new Set(Object.keys(TIPO)),der:new Set(['S','N'])};
+function filtroHtml(key,label,opts){const sel=F[key];const n=sel.size===opts.length?'Todas':sel.size===0?'Ninguna':sel.size+' de '+opts.length;
+ return `<div class="dd" data-k="${key}"><button type="button">${label}: <b>${n}</b> ▾</button><div class="lst"><div class="acc"><a data-a="all">Todas</a><a data-a="none">Ninguna</a></div>${opts.map(([v,t])=>`<label><input type="checkbox" value="${v}" ${sel.has(v)?'checked':''}>${esc(t)}</label>`).join('')}</div></div>`;}
+function pintarFiltros(cont,keys,repintar){const defs={reg:['Región',REGS.map(r=>[r,r])],secc:['Sección',Object.entries(SECC)],resp:['Responsable',PERS.map(p=>[p,p])],estado:['Estado',ESTADOS.map(e=>[e,e])],tipo:['Tipo',Object.entries(TIPO)],der:['Derivada',[['S','Sí'],['N','No']]]};
+ const abierto=(cont.querySelector('.dd.on')||{}).dataset?.k;
+ cont.innerHTML=keys.map(k=>filtroHtml(k,...defs[k])).join('');
+ cont.querySelectorAll('.dd').forEach(dd=>{const k=dd.dataset.k;if(k===abierto)dd.classList.add('on');
+  dd.querySelector('button').onclick=e=>{e.stopPropagation();const on=dd.classList.contains('on');cont.querySelectorAll('.dd').forEach(x=>x.classList.remove('on'));dd.classList.toggle('on',!on);};
+  dd.querySelector('.lst').onclick=e=>e.stopPropagation();
+  dd.querySelectorAll('.acc a').forEach(a=>a.onclick=()=>{F[k]=new Set(a.dataset.a==='all'?defs[k][1].map(x=>x[0]):[]);repintar();});
+  dd.querySelectorAll('input').forEach(c=>c.onchange=()=>{c.checked?F[k].add(c.value):F[k].delete(c.value);repintar();});});}
+document.addEventListener('click',()=>document.querySelectorAll('.dd.on').forEach(x=>x.classList.remove('on')));
+const filtradas=keys=>SOL.filter(s=>keys.every(k=>k==='reg'?F.reg.has(REG[s.tienda]):k==='resp'?grupos(s).flatMap(g=>g.a?[g.a]:RESP[g.k]).some(p=>F.resp.has(p)):k==='der'?F.der.has(derS(s)?'S':'N'):k==='secc'?grupos(s).some(g=>F.secc.has(g.k)):F[k].has(s[k])));
+function kpi(v,n,info){return `<div class="kpi"><div class="v">${v}</div><div class="n">${n}<button class="info" data-i="${esc(info)}">i</button></div></div>`;}
+
+// ---------- compras: bandeja ----------
+function verBandeja(){const nP=SOL.filter(s=>['Enviada','En Compras'].includes(s.estado)).length;document.title=`(${nP}) Cotizaciones`;cabDer(`<span class="chip r" style="font-size:13px" title="Solicitudes por atender">🔔 ${nP}</span><button class="volver" onclick="verCorreo()">¿Cómo se entera Compras?</button>`);$('#avDer').innerHTML='';mostrar('p-bandeja');pintarFiltros($('#filtrosC'),['secc','resp','estado','tipo','der'],verBandeja);
+ const L=filtradas(['secc','resp','estado','tipo','der']);const pend=L.filter(s=>['Enviada','En Compras'].includes(s.estado));
+ const resp=L.filter(s=>s.hist.some(h=>/^(Cotizada|Respondida)/.test(h[1])));
+ const tm=resp.length?resp.reduce((a,s)=>{const h=s.hist.find(h=>/^(Cotizada|Respondida)/.test(h[1]));return a+(new Date(h[0])-new Date(s.f))/864e5;},0)/resp.length:null;
+ $('#kpisC').innerHTML=kpi(pend.length,'Por atender','Solicitudes en estado Enviada o En Compras, con los filtros aplicados.')+kpi(L.filter(s=>s.estado==='Pendiente de proveedor').length,'Pendiente de proveedor','Compras ha pedido precio al proveedor y espera respuesta.')+kpi(L.filter(fuera).length,'Fuera de plazo','Sin cotizar y con más de 5 días laborables desde el envío.')+kpi(L.filter(pideAlta).length,'Pendiente de alta en LN','Artículos nuevos aceptados por el cliente que Compras aún no ha dado de alta.')+kpi(tm==null?'—':tm.toLocaleString('es-ES',{maximumFractionDigits:1})+' d','Tiempo medio de respuesta','Media de días naturales entre el envío y la respuesta de Compras, solo de las ya contestadas.');
+ const ord={'Enviada':0,'En Compras':1,'Pendiente de proveedor':2,'Cotizada':3,'Respondida':4,'Aceptada':5,'Caducada':6,'Vendida':7,'Vendida en parte':8,'Perdida':9,'Sin respuesta':10};
+ $('#tBand').innerHTML=L.sort((a,b)=>ord[a.estado]-ord[b.estado]||a.f.localeCompare(b.f)).map(s=>`<tr class="clic" onclick="verResp('${s.id}')"><td><b>${esc(s.id)}</b></td><td>${semaforo(s)}</td><td><span class="chip ${CHIP[s.estado]}">${esc(s.estado)}</span> ${derChip(s)} ${chipParc(s)}${pideAlta(s)?' '+(chipAlta(s)||'<span class="chip a">Pendiente de alta</span>'):''} ${chipCad(s)}</td><td>${esc(TIPO[s.tipo])}</td><td>${esc(seccS(s))}</td><td>${esc(respS(s))}</td><td>${esc(s.sol)}</td><td>${esc(s.cli)}</td><td class="n">${s.lin.length}</td><td>${fmtF(s.nec)}</td></tr>`).join('')||'<tr><td colspan="10" class="vacio">Sin solicitudes con estos filtros.</td></tr>';}
+
+// ---------- compras: responder ----------
+function verResp(id){ABIERTA=id;const s=SOL.find(x=>x.id===id);if(!s)return verBandeja();cabDer('<button class="volver" onclick="verBandeja()">← Bandeja</button>');
+ if(ES_CMP&&s.estado==='Enviada'){s.estado='En Compras';s.hist.push([hoy.toISOString(),'Compras la toma ('+ME.cmp.nom+')']);}
+ const edit=ES_CMP&&['En Compras','Pendiente de proveedor'].includes(s.estado);
+ let h=`<div class="sec">${!CERR.includes(s.estado)&&s.der?`<div class="aviso amb">↪ <b style="color:inherit">Derivada de ${esc(s.der.de)}</b> por ${esc(s.der.por)}${s.der.nota?': '+esc(s.der.nota):''}</div>`:''}${cabeceraSol(s)}</div><div class="sec"><div class="tit">Respuesta por artículo</div>`;
+ h+=s.lin.map((l,i)=>{const r=l.r||(l.r={prov:l.prov||'',pc:null,un:l.uni||'',plazo:'',portes:'Incluidos',valid:isoD(masD(DIAS_VALID)),txt:'',conPrecio:false,sf:(CAT.find(a=>a.c===l.art)||{}).sf||'',pvf:null,motivo:''});
+  const dis=edit&&!l.ok?'':'disabled';
+  return `<div class="card" data-i="${i}"><b>${i+1}. ${esc(l.desc)}</b>${tagArt(s,l)}<small>${lineaTexto(l)}${l.cant?`<br>Cantidad: ${esc(l.cant)} ${esc(l.uni||'')}`:''}${l.obs?' · '+esc(l.obs):''}</small>${refTxt(l)}
+   ${s.tipo==='C'?`<label class="l">Respuesta para quien pregunta <span class="ob">*</span></label><textarea class="i r" data-k="txt" rows="3" ${dis} placeholder="La verá el solicitante">${esc(r.txt)}</textarea>
+   <label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:13px;cursor:pointer"><input type="checkbox" ${r.conPrecio?'checked':''} ${dis} onchange="ponPrecio('${s.id}',${i},this.checked)"> Proponer un artículo con precio</label>${r.conPrecio?`<div class="grid2"><div><label class="l">Artículo que propones <span class="ob">*</span></label><input class="i r" data-k="prop" value="${esc(r.prop||'')}" ${dis}></div><div><label class="l">Código LN <span class="na">◆ si ya existe</span></label><input class="i r" data-k="codLN" inputmode="numeric" value="${esc(r.codLN||'')}" placeholder="Vacío = habrá que darlo de alta" ${dis}></div></div>`:''}`:''}
+   <div style="${s.tipo==='C'&&!r.conPrecio?'display:none':''}"><div class="priv"><div class="ptit">🔒 Solo lo ven Compras, ${VEN_PC.join(' y ')} · el solicitante no ve este bloque</div>
+   <div class="resp">
+    <div class="w2"><label class="l">Proveedor</label><input class="i r" data-k="prov" value="${esc(r.prov)}" ${dis}></div>
+    <div><label class="l">Precio compra neto<button type="button" class="info" data-i="Con todos los descuentos aplicados. La app no lo toma de LN porque en algunos proveedores está cargada la tarifa, y el PV saldría demasiado alto.">i</button></label><input class="i r" data-k="pc" type="number" step="0.001" value="${r.pc??''}" ${dis}></div>
+    <div><label class="l">Unidad</label>${selUn('r','un',r.un,dis)}</div>
+    <div class="w2"><label class="l">Subfamilia (Nivel4)</label><select class="i r" data-k="sf" ${dis}><option value="">Elige…</option>${SUBF.map(x=>`<option value="${esc(x.n)}" ${x.n===r.sf?'selected':''}>${esc(x.n)}${x.fiable?'':' · usa el margen de la sección'}</option>`).join('')}</select></div>
+    <div><label class="l">Plazo (días hábiles)</label><input class="i r" data-k="plazo" type="number" min="0" step="1" value="${esc(r.plazo)}" ${dis}></div>
+    <div><label class="l">Válido hasta<button type="button" class="info" data-i="La app propone 10 días naturales desde hoy. Cámbialo si el proveedor da otro plazo. Si lo dejas vacío, se ponen los 10 días.">i</button></label><input class="i r" data-k="valid" type="date" value="${esc(r.valid)}" ${dis}></div>
+   </div></div>
+   <div class="pv" id="pv${i}"></div><div id="av${i}"></div></div></div>`;}).join('');
+ h+='</div><div id="bTte"></div>'+avisoParc(s);
+ {const dc=derCorreos(s);if(dc)h+=`<div class="sec"><div class="tit">Derivaciones y sus correos</div>${dc}</div>`;}
+ if(edit)h+=`<div class="sec"><div class="tit">Derivar</div>${casDer(s)}<div class="fila"><select class="i" id="selDer" style="flex:1;min-width:220px"><option value="">¿A quién va? Elige sección o persona…</option>${Object.keys(SECC).map(k=>`<optgroup label="${esc(SECC[k])}">${k!==s.secc||s.asig||multi(s)?`<option value="${k}|">${esc(SECC[k])} · ${RESP[k].length>1?'todo el equipo':esc(RESP[k][0])}</option>`:''}${RESP[k].length>1?RESP[k].map((p,j)=>p===s.asig&&k===s.secc&&!multi(s)?'':`<option value="${k}|${j}">${esc(SECC[k])} · solo ${esc(p)}</option>`).join(''):''}</optgroup>`).join('')}</select><input class="i" id="motDer" placeholder="Nota (opcional; la ve también quien pidió)" style="flex:1;min-width:160px"><button class="btn peq" onclick="derivar('${s.id}')">↪ Derivar</button></div></div>`;
+ if(edit)h+=`<div class="sec"><div class="fila"><button class="btn" onclick="cambiar('${s.id}','Pendiente de proveedor','Compras pide precio al proveedor')">⏳ Pendiente de proveedor</button>${botEnv(s)}</div></div>`;
+ if(['Cotizada','Respondida'].includes(s.estado))h+=`<div class="sec"><div class="aviso verde">✅ Respuesta guardada. ${esc(s.sol)} recibirá el aviso por correo sin que tengas que enviar nada.<br><button class="btn verde" style="margin-top:8px" onclick="verAviso('resp','${s.id}')">👁 Ver el correo que recibe</button><br><small>El correo no lleva el precio de compra del artículo. Sí lleva el coste del transporte, para la orden de compra.</small></div></div>`;
+ const rs=conP(s).filter(l=>l.res);if(rs.length)h+=`<div class="sec"><div class="tit">Resultado</div>${rs.map(l=>`<div class="card"><b>${esc(l.desc)}</b><small style="font-size:13px">${txtRes(l)}</small></div>`).join('')}</div>`;
+ h+='<div id="bAlta"></div>';
+ h+=`<div class="sec"><div class="tit">Seguimiento</div><div class="tl">${s.hist.map(x=>`<div>${esc(x[1])}<br><small>${new Date(x[0]).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</small></div>`).join('')}</div></div>`;
+ h+=`<div class="sec">${hiloHtml(s,ME.cmp.nom)}</div>`;
+ $('#p-resp').innerHTML=h;pintarTte(s,edit);mostrar('p-resp');
+ s.lin.forEach((l,i)=>{pintarPV(s,i,edit&&!l.ok);pintarVal(s,i);});pintarAlta(s);
+ document.querySelectorAll('#p-resp .r').forEach(el=>el.oninput=el.onchange=()=>{const i=+el.closest('.card').dataset.i,k=el.dataset.k,ant=kp(s.lin[i].r.prov);s.lin[i].r[k]=k==='pc'?(el.value===''?null:+el.value):el.value;if(k==='prov')cambiaProv(s,ant,kp(el.value),edit);pintarPV(s,i,edit);pintarVal(s,i);});}
+// Si se corrige el nombre del proveedor, su transporte va con él
+function cambiaProv(s,a,n,edit){if(a!==n&&s.tte&&s.tte[a]&&!provsDe(s).includes(a)){if(!s.tte[n])s.tte[n]=s.tte[a];delete s.tte[a];}pintarTte(s,edit);}
+function pintarTte(s,edit){const b=$('#bTte');if(!b)return;const P=provsDe(s);if(!P.length){b.innerHTML='';return;}let dis=edit?'':'disabled';const ob='<span class="ob">*</span>';
+ const inp=(n,k,t,x)=>`<div><label class="l">${x}</label><input class="i t" data-n="${n}" data-t="${k}" type="number" min="0" step="0.01" value="${t[k]??''}" ${dis}></div>`;
+ const cod=(n,k,t)=>`<div class="codw"><label class="l">Código de compra en LN ${ob}<button type="button" class="info" data-i="Escribe el código o una palabra (construcción, cerámica, el nombre del proveedor…) y elige de la lista. Son los códigos de portes de LN: subfamilias 990201 Portes proveedor y 990202 Portes construcción, más los de 990301 Transporte usados en compras en 2026. Si el código es nuevo y aún no está, escríbelo con su descripción. Solo hace falta si hay coste.">i</button></label><input class="i t codi" data-n="${n}" data-t="${k}" autocomplete="off" placeholder="Código o palabra" value="${esc(t[k])}" ${dis}><ul class="res" style="display:none"></ul><div class="dcod">${descCod(t,k,n,dis)}</div></div>`;
+ const mot=(n,t)=>`<div><label class="l">Por qué se cobra ${ob}</label><select class="i t" data-n="${n}" data-t="mot" ${dis}><option value="">Elige…</option>${MOT_TTE.map(m=>`<option ${m===t.mot?'selected':''}>${m}</option>`).join('')}</select></div>`;
+ const venta=c=>`<div><label class="l">Código de venta</label><div style="padding:9px 0;font-weight:700;color:var(--azul)">${c}</div></div>`;
+ b.innerHTML=`<div class="sec"><div class="tit">Transporte</div><div class="aviso az">Pon lo que nos cobra el proveedor por cada envío. Quien pide <b style="color:inherit">sí ve este importe</b>: lo necesita para la orden de compra.</div>`+P.map((p,n)=>{const t=tteDe(s,p),A=conP(s).filter(l=>kp(l.r.prov)===p);dis=edit&&!A.every(l=>l.ok)?'':'disabled';
+  let c=`<div class="card" data-pv="${n}"><b>🚚 ${p?esc(p):'Proveedor sin indicar'}</b><small>${A.length>1?'Un solo envío para '+A.length+' artículos: ':''}${A.map(l=>esc(nomArt(l))).join(' · ')}</small>`;
+  if(esObra(s))c+=`<div class="resp">${inp(n,'c',t,'Coste del transporte a obra (€) '+ob)}${cod(n,'cod',t)}${mot(n,t)}${venta('TVDTOBRA')}</div>${s.grua?`<div class="resp" style="margin-top:8px;border-top:1px solid var(--borde,#dfe5ef);padding-top:4px">${inp(n,'cg',t,'Coste de la grúa (€) '+ob)}${cod(n,'codg',t)}${venta('TVGRU15M')}</div>`:''}<small>Si el proveedor no lo cobra, pon 0.</small>`;
+  else c+=`<div class="resp"><div><label class="l">Portes</label><select class="i t" data-n="${n}" data-t="portes" ${dis}>${['Incluidos','Aparte'].map(x=>`<option ${x===t.portes?'selected':''}>${x}</option>`).join('')}</select></div>${t.portes==='Aparte'?inp(n,'c',t,'Coste del transporte (€) '+ob)+cod(n,'cod',t)+mot(n,t):''}</div>`;
+  return c+'</div>';}).join('')+'</div>';
+ const bind=raiz=>raiz.querySelectorAll('.t').forEach(el=>el.oninput=()=>{const p=P[+el.dataset.n],k=el.dataset.t,t=tteDe(s,p);s.tte=s.tte||{};s.tte[p]=t;
+  t[k]=k==='c'||k==='cg'?(el.value===''?null:+el.value):k==='cod'||k==='codg'?el.value.trim().toUpperCase():el.value;
+  if(k==='cod'||k==='codg'){const w=el.closest('.codw');w.querySelector('.dcod').innerHTML=descCod(t,k,el.dataset.n,'');bind(w.querySelector('.dcod'));listaCod(el);}if(k==='portes')pintarTte(s,edit);});
+ bind(b);b.querySelectorAll('.codi').forEach(el=>{el.onfocus=()=>listaCod(el);el.onblur=()=>setTimeout(()=>{el.parentNode.querySelector('.res').style.display='none';},150);});}
+// Código de compra: descripción de LN si está en la lista; si no, se escribe a mano (código nuevo)
+const dK=k=>k==='cod'?'dc':'dcg';
+function descCod(t,k,n,dis){const c=t[k];if(!c)return '';if(TC[c])return `<small style="color:var(--verde)">✔ ${esc(TC[c])}</small>`;if(!/\d/.test(c))return '<small style="color:var(--gris)">Elige un código de la lista.</small>';
+ return `<div class="aviso amb" style="margin:6px 0 0;font-size:12.5px">Este código no está en la lista de LN. Si lo acabas de dar de alta, escribe su descripción: Logística la necesita para pasar el pedido.</div><input class="i t" data-n="${n}" data-t="${dK(k)}" placeholder="Descripción del código en LN" value="${esc(t[dK(k)]||'')}" ${dis}>`;}
+function listaCod(el){const ul=el.parentNode.querySelector('.res'),q=el.value.trim().toUpperCase(),W=q.split(/\s+/).filter(Boolean);
+ const X=Object.entries(TC).filter(([c,d])=>!W.length||c.startsWith(q)||W.every(w=>d.includes(w))).slice(0,40);
+ ul.innerHTML=X.map(([c,d])=>`<li data-c="${esc(c)}"><b>${esc(c)}</b> <small>${esc(d)}</small></li>`).join('')||'<li style="cursor:default"><small>No está en la lista: si es un código nuevo, escríbelo entero.</small></li>';
+ ul.style.display=document.activeElement===el?'block':'none';
+ ul.querySelectorAll('li[data-c]').forEach(li=>li.onmousedown=e=>{e.preventDefault();el.value=li.dataset.c;el.dispatchEvent(new Event('input'));ul.style.display='none';});}
+function validaTte(s,msg,solo){let ok=true;const q=(n,k)=>document.querySelector(`#bTte [data-n="${n}"][data-t="${k}"]`),T={};
+ provsDe(s).forEach((p,n)=>{const t=tteDe(s,p);T[p]=t;const f=[];if(solo&&!solo.includes(p))return;
+  const mk=(el,v)=>el?marcar(el,v):v,coste=(k,c,min)=>{if(!marcar(q(n,k),t[k]!=null&&t[k]>=0&&(min?t[k]>0:true)))f.push('el coste');const hay=t[k]>0,okc=!hay||/^[A-Z0-9]{3,15}$/.test(t[c]||'');if(!mk(q(n,c),okc))f.push('el código de compra');else if(hay&&!TC[t[c]]){if(!/\d/.test(t[c])){mk(q(n,c),false);f.push('un código de la lista o uno nuevo');}else if(!mk(q(n,dK(c)),!!kp(t[dK(c)])))f.push('la descripción del código nuevo');}};
+  if(esObra(s)){coste('c','cod');if(!marcar(q(n,'mot'),!(t.c>0)||!!t.mot))f.push('el motivo');if(s.grua)coste('cg','codg');}
+  else if(t.portes==='Aparte'){coste('c','cod',true);if(!marcar(q(n,'mot'),!!t.mot))f.push('el motivo');}
+  if(f.length){ok=false;msg.push('Transporte de '+(p||'proveedor sin indicar')+': falta '+[...new Set(f)].join(', ')+'.');}});
+ if(ok)s.tte=T;return ok;}
+function ponPrecio(id,i,v){SOL.find(x=>x.id===id).lin[i].r.conPrecio=v;verResp(id);}
+function pintarVal(s,i){const v=s.lin[i].r.valid;$('#av'+i).innerHTML=v&&s.nec&&v<s.nec&&!CERR.filter(e=>e!=='Cotizada').includes(s.estado)?`<div class="aviso amb" style="margin:8px 0 0">⚠ La oferta caduca el ${fmtL(v)}, antes de la fecha en que se necesita (${fmtL(s.nec)}). Puedes enviarla igualmente.</div>`:'';}
+function derivar(id){const v=$('#selDer').value;if(!marcar($('#selDer'),!!v))return;const s=SOL.find(x=>x.id===id),n=$('#motDer').value.trim(),[k,j]=v.split('|'),a=j===''?null:RESP[k][+j];
+ const C=[...document.querySelectorAll('.dA')],libres=s.lin.map((l,i)=>i).filter(i=>!s.lin[i].ok),I=C.length?C.filter(c=>c.checked).map(c=>+c.value):libres;
+ if(!I.length){alert('Marca al menos un artículo para derivar.');return;}
+ if(I.length===libres.length&&!nOk(s)&&!multi(s)){const de=SECC[s.secc]+(s.asig?' ('+s.asig+')':'');
+  s.secc=k;s.asig=a;s.estado='Enviada';s.der={de,por:ME.cmp.nom,nota:n};s.hist.push([hoy.toISOString(),`Derivada de ${de} a ${SECC[k]} (${respS(s)})${n?': '+n:''}`]);guardar();
+  verBandeja();$('#avDer').innerHTML=`<div class="aviso verde">↪ ${esc(id)} derivada a <b>${esc(SECC[k])}</b> (${esc(respS(s))}). Salen dos correos: a la sección y a quien la pidió.<br><button class="btn peq" style="margin-top:6px" onclick="verAviso('sol','${id}')">👁 Correo a quien la recibe</button> <button class="btn peq" style="margin-top:6px" onclick="verAviso('der','${id}')">👁 Correo a quien la pidió</button></div>`;return;}
+ if(I.every(i=>secL(s,s.lin[i])===k&&asgL(s,s.lin[i])===a)){alert('Esos artículos ya están en '+SECC[k]+'.');return;}
+ const de=[...new Set(I.map(i=>SECC[secL(s,s.lin[i])]+(asgL(s,s.lin[i])?' ('+asgL(s,s.lin[i])+')':'')))].join(', ');
+ I.forEach(i=>{const l=s.lin[i];l.secc=k;l.asig=a;l.der={de,por:ME.cmp.nom,nota:n};});
+ s.lin.forEach(l=>{if(l.secc&&l.secc===s.secc&&(l.asig||null)===(s.asig||null)){delete l.secc;delete l.asig;}});
+ const G=grupos(s);if(G.length===1){s.secc=G[0].k;s.asig=G[0].a;s.lin.forEach(l=>{delete l.secc;delete l.asig;});}
+ s.ultDer={I,k,a,de,por:ME.cmp.nom,nota:n,f:hoy.toISOString()};(s.ders=s.ders||[]).push(s.ultDer);s.hist.push([hoy.toISOString(),`${I.length} de ${s.lin.length} artículos derivados de ${de} a ${SECC[k]} (${a||respT(k)})${n?': '+n:''}`]);guardar();
+ verBandeja();$('#avDer').innerHTML=`<div class="aviso verde">↪ ${I.length} de ${s.lin.length} artículos de ${esc(id)} derivados a <b>${esc(SECC[k])}</b> (${esc(a||respT(k))}). El resto sigue donde estaba. Es la misma solicitud. Salen dos correos: a la sección y a quien la pidió.<br>Correos de cada derivación de esta solicitud (también están en su ficha, en «Derivaciones y sus correos»):${derCorreos(s)}</div>`;}
+// Ficha para el alta en LN: Compras comprueba cada dato antes de darlo por bueno (Alfonso, 17/12)
+function pintarAlta(s){const b=$('#bAlta');if(!b)return;if(s.estado!=='Aceptada'||!s.lin.some(l=>l.altaLN||altaPend(s,l))){b.innerHTML='';return;}
+ b.innerHTML='<div class="sec"><div class="tit">Alta en LN del artículo aceptado</div>'+s.lin.map((l,i)=>{if(!l.altaLN&&!altaPend(s,l))return '';const r=l.r||{},c=l.chk||(l.chk={});
+  if(l.altaLN)return `<div class="aviso verde">✔ ${esc(nomArt(l))}: dado de alta en LN con el código <b>${esc(l.altaLN)}</b>.</div>`;
+  const D=[['Proveedor',(r.prov||'')+(l.provNuevo?' ⚠ no dado de alta en LN':'')],['Referencia',l.ref],['EAN',l.ean],['Descripción',nomArt(l)],['Unidad',r.un],['Subfamilia (Nivel4)',r.sf],['Precio de compra neto',eur(r.pc)],['Precio de venta',eur(pvFin(r))]];
+  const ven=r.valid<isoD(hoy),urg=!ven&&labEntre(isoD(hoy)+'T12:00',r.valid+'T12:00')<=DIAS_AVISO;
+  return `<div class="card"><b>${esc(nomArt(l))}</b>${ven||urg?`<div class="aviso amb" style="margin:8px 0">⚠ ${ven?'El precio caducó el '+fmtL(r.valid)+'. Confírmalo con el proveedor y pon la fecha nueva.':'El precio vale hasta el '+fmtL(r.valid)+'. Haz el alta antes o amplía la fecha con el proveedor.'}<br><label class="l">Válido hasta</label><input class="i" type="date" style="max-width:190px" value="${esc(r.valid)}" min="${isoD(hoy)}" onchange="ampliaVal('${s.id}',${i},this.value)"></div>`:''}<small>Datos preparados por la app. Comprueba cada uno y márcalo antes de usarlo en LN.</small>
+   <table style="margin-top:8px"><tbody>${D.map(([n,v],j)=>`<tr><td>${n}</td><td><b style="color:#1a1a2e">${esc(v)||'— falta'}</b></td><td style="text-align:right"><label style="cursor:pointer"><input type="checkbox" ${c[j]?'checked':''} onchange="chkAlta('${s.id}',${i},${j},this.checked)"> Comprobado</label></td></tr>`).join('')}</tbody></table>
+   <div class="fila"><input class="i" id="cAlta${i}" placeholder="Código LN creado" style="max-width:190px" inputmode="numeric"><button class="btn prim peq" ${D.every((_,j)=>c[j])&&!ven?'':'disabled'} onclick="hechaAlta('${s.id}',${i})">✔ Dado de alta en LN</button>${D.every((_,j)=>c[j])?'':'<small>Se activa al comprobar los '+D.length+' datos.</small>'}</div></div>`;}).join('')+(trasAlta(s)?`<div class="aviso verde">✅ Altas terminadas. Este correo con los códigos le llega a ${esc(s.sol)}.<br><button class="btn verde" style="margin-top:8px" onclick="verAviso('of','${s.id}')">👁 Ver el correo con los códigos</button></div>`:'')+'</div>';}
+function ampliaVal(id,i,v){if(!v||v<isoD(hoy))return;const s=SOL.find(x=>x.id===id);s.lin[i].r.valid=v;s.hist.push([hoy.toISOString(),'Compras amplía la validez del precio hasta el '+fmtL(v)]);guardar();verResp(id);}
+function chkAlta(id,i,j,v){const s=SOL.find(x=>x.id===id);s.lin[i].chk[j]=v;guardar();pintarAlta(s);}
+function hechaAlta(id,i){const s=SOL.find(x=>x.id===id),v=$('#cAlta'+i).value.trim();if(!marcar($('#cAlta'+i),/^\d{1,9}$/.test(v)))return;s.lin[i].altaLN=v;s.hist.push([hoy.toISOString(),'Alta en LN hecha: '+v]);if(trasAlta(s))s.hist.push([hoy.toISOString(),'Aviso a '+s.sol+': ya puede hacer la oferta']);verResp(id);}
+function pintarPV(s,i,edit){const r=s.lin[i].r,m=r.mg??margen(r.sf),sug=pvSug(r);const box=$('#pv'+i);
+ const info=`Precio de compra ${eur(r.pc)} ÷ (1 − ${m!=null?pct(m):'margen'}) = ${eur(sug)}. Margen % medio de la subfamilia «${r.sf||'—'}»: Mrg.CoP.Act ÷ Vta.Act, cubo PLATAFORMA_VENTAS, Nivel4 Venta, últimos 12 meses cerrados, todas las tiendas. ${sfTxt(r.sf)}`;
+ box.innerHTML=`<span>Margen subfamilia<br><b style="color:#1a1a2e;font-size:14px">${m!=null?pct(m):'—'}</b>${sfFiable(r.sf)?'':'<br><small style="color:var(--nar)">el de su sección</small>'}</span>
+  <span>PV sugerido<button class="info" data-i="${esc(info)}">i</button><br><b>${eur(sug)}</b></span>
+  <span>PV que se envía<br><input class="i" style="width:110px" type="number" step="0.01" id="pvf${i}" value="${r.pvf??''}" placeholder="${sug??''}" ${edit?'':'disabled'}></span>
+  <span style="flex:1;min-width:200px">Motivo si cambias el PV<br><input class="i" id="mot${i}" value="${esc(r.motivo)}" ${edit?'':'disabled'} placeholder="Obligatorio si es distinto del sugerido"></span>
+  ${r.pvf!=null&&sug?`<span class="chip ${r.pvf<sug?'a':'az'}">${r.pvf<sug?'▼':'▲'} ${pct(Math.abs(r.pvf/sug-1))} vs sugerido · margen real ${r.pc?pct(1-r.pc/r.pvf):'—'}</span>`:''}${cmpRef(s.lin[i],r)}`;
+ const pf=$('#pvf'+i),mo=$('#mot'+i);
+ pf.onchange=()=>{r.pvf=pf.value===''?null:+pf.value;pintarPV(s,i,edit);};mo.oninput=()=>{r.motivo=mo.value;};}
+function cmpRef(l,r){if(!l.pref||!(+l.pref>0))return '';const ref=+l.pref,pvE=pvFin(r);
+ const u1=String(l.prefUn||'').trim().toLowerCase(),u2=String(r.un||'').trim().toLowerCase();
+ const info=`Precio de referencia que indica quien pide (${l.prefOrig||'origen sin indicar'}${l.prefDet?': '+l.prefDet:''}). Diferencia = PV que se envía ÷ referencia − 1. Margen si igualas la referencia = 1 − precio de compra ÷ referencia. Solo se compara si la unidad es la misma.`;
+ let h=`<span>Referencia<button class="info" data-i="${esc(info)}">i</button><br><b style="color:#1a1a2e;font-size:14px">${eur(ref)}</b>${l.prefUn?' / '+esc(l.prefUn):''}</span>`;
+ if(u1&&u2&&u1!==u2)return h+`<span class="chip a">⚠ Unidades distintas (${esc(l.prefUn)} / ${esc(r.un)}): no se compara</span>`;
+ if(pvE!=null)h+=`<span class="chip ${pvE>ref?'a':'v'}">PV ${pvE>ref?'▲':'▼'} ${pct(Math.abs(pvE/ref-1))} vs referencia</span>`;
+ if(r.pc!=null)h+=r.pc>=ref?`<span class="chip r">⚠ El precio de compra iguala o supera la referencia</span>`:`<span class="chip az">Margen si igualas la referencia: ${pct(1-r.pc/ref)}</span>`;
+ return h;}
+function enviarCot(id,g){const s=SOL.find(x=>x.id===id);let ok=true,msg=[];const I=s.lin.map((l,i)=>i).filter(i=>!s.lin[i].ok&&(!g||gk(s,s.lin[i])===g));
+ s.lin.forEach((l,i)=>{if(!I.includes(i))return;const r=l.r;const card=document.querySelector(`#p-resp .card[data-i="${i}"]`);
+  if(s.tipo==='C'){ok=marcar(card.querySelector('[data-k=txt]'),!!(r.txt||'').trim())&&ok;if(!r.conPrecio)return;ok=marcar(card.querySelector('[data-k=prop]'),!!(r.prop||'').trim())&&ok;r.codLN=(r.codLN||'').trim();ok=marcar(card.querySelector('[data-k=codLN]'),!r.codLN||/^\d{1,9}$/.test(r.codLN))&&ok;}
+  if(!r.valid){r.valid=isoD(masD(DIAS_VALID));card.querySelector('[data-k=valid]').value=r.valid;} // vacía = 10 días naturales (Rossy, 17/12)
+  ['prov','pc','un','sf','plazo','valid'].forEach(k=>{const el=card.querySelector(`[data-k=${k}]`);ok=marcar(el,r[k]!==null&&r[k]!=='')&&ok;});
+  ok=marcar(card.querySelector('[data-k=plazo]'),/^\d+$/.test(r.plazo))&&ok;
+  if(r.valid&&r.valid<isoD(hoy)){ok=marcar(card.querySelector('[data-k=valid]'),false)&&ok;msg.push('La fecha de validez del artículo '+(i+1)+' ya ha pasado.');}
+  const sug=pvSug(r);if(r.pvf!=null&&sug!=null&&Math.abs(r.pvf-sug)>0.005&&!r.motivo.trim()){ok=marcar($('#mot'+i),false)&&ok;msg.push('Falta el motivo del cambio de PV en el artículo '+(i+1)+'.');}});
+ ok=validaTte(s,msg,[...new Set(I.map(i=>kp(s.lin[i].r.prov)))])&&ok;
+ if(!ok){alert(['Faltan datos de la respuesta (marcados en rojo).',...msg].join('\n'));return;}
+ const f=hoy.toISOString(),G=grupos(s).find(x=>x.I.includes(I[0]));I.forEach(i=>{s.lin[i].ok={por:ME.cmp.nom,f};if(s.lin[i].r)s.lin[i].r.mg=margen(s.lin[i].r.sf)??null;});
+ if(s.lin.some(l=>!l.ok)){s.parc={I,k:G.k,a:G.a};s.hist.push([f,`${SECC[G.k]} contesta ${I.length} de ${s.lin.length} artículos (${ME.cmp.nom})`]);guardar();verResp(id);window.scrollTo(0,0);return;}
+ delete s.parc;const est=s.lin.some(l=>conPrecio(s,l))?'Cotizada':'Respondida';cambiar(id,est,est+' por '+ME.cmp.nom);}
+const tagArt=(s,l)=>multi(s)||l.der?`<div style="margin:5px 0 2px"><span class="chip ${l.ok?'v':'az'}">${esc(SECC[secL(s,l)])} · ${esc(asgL(s,l)||respT(secL(s,l)))}${l.ok?' · ✓ contestado':''}</span>${l.der?` <small style="display:inline;color:var(--amb)">↪ Derivado de ${esc(l.der.de)} por ${esc(l.der.por)}${l.der.nota?': '+esc(l.der.nota):''}</small>`:''}</div>`:'';
+function botEnv(s){if(!multi(s))return `<button class="btn prim" onclick="enviarCot('${s.id}')">Enviar cotización →</button>`;
+ return grupos(s).filter(g=>!g.ok).map(g=>`<button class="btn prim" onclick="enviarCot('${s.id}','${esc(g.key)}')">Enviar lo de ${esc(SECC[g.k])}${g.a?' ('+esc(g.a)+')':''} · ${g.I.length} art. →</button>`).join('');}
+function derCorreos(s){const R=[],b=(k,j,t)=>`<button class="btn peq" style="margin-top:6px" onclick="verAviso('${k}','${s.id}'${j==null?'':','+j})">👁 ${t}</button>`;
+ if(s.der)R.push(`<div class="card" style="font-size:13px">↪ Toda la solicitud, de ${esc(s.der.de)} a <b>${esc(SECC[s.secc])}</b> (${esc(respS(s))})<br>${b('sol',null,'Correo a quien la recibe')} ${b('der',null,'Correo a quien la pidió')}</div>`);
+ (s.ders||[]).forEach((D,j)=>R.push(`<div class="card" style="font-size:13px">↪ ${D.I.length} artículo${D.I.length>1?'s':''} a <b>${esc(SECC[D.k])}</b> (${esc(D.a||respT(D.k))})${D.f?' · '+fmtF(D.f):''}<br><small>${D.I.map(i=>esc(s.lin[i].desc)).join(' · ')}</small>${b('derA',j,'Correo a '+esc(D.a||SECC[D.k]))} ${b('derAS',j,'Correo a quien la pidió')}</div>`));
+ return R.join('');}
+function casDer(s){const L=s.lin.map((l,i)=>[l,i]).filter(([l])=>!l.ok);if(s.lin.length<2)return '';
+ return `<div style="font-size:13px;margin-bottom:6px">¿Qué artículos van? Desmarca los que se quedan.</div>${L.map(([l,i])=>`<label style="display:flex;gap:6px;align-items:center;font-size:13px;padding:3px 0;cursor:pointer"><input type="checkbox" class="dA" value="${i}" checked> ${i+1}. ${esc(l.desc)} <small style="color:var(--gris)">· ${esc(SECC[secL(s,l)])}</small></label>`).join('')}`;}
+function avisoParc(s){if(!s.parc||CERR.includes(s.estado))return '';const P=s.parc;
+ return `<div class="sec"><div class="aviso verde">✅ Respuesta de ${esc(SECC[P.k])} guardada: ${nOk(s)} de ${s.lin.length} artículos contestados. ${esc(s.sol)} recibe ya estos precios con su transporte; el resto le llegará cuando conteste ${esc(grupos(s).filter(g=>!g.ok).map(g=>SECC[g.k]).join(' y '))}.<br><button class="btn verde" style="margin-top:8px" onclick="verAviso('parc','${s.id}')">👁 Ver el correo que recibe</button></div></div>`;}
+
+// ---------- avisos a Compras ----------
+function verCorreo(){cabDer('<button class="volver" onclick="verBandeja()">← Bandeja</button>');if(!SOL.length){$('#p-correo').innerHTML='<div class="sec vacio">Aún no hay solicitudes.</div>';mostrar('p-correo');return;}
+ const s=[...SOL].filter(x=>['Enviada','En Compras'].includes(x.estado)).sort((a,b)=>b.f.localeCompare(a.f))[0]||SOL[0];
+ const c=[...SOL].filter(x=>x.estado==='Cotizada').sort((a,b)=>b.f.localeCompare(a.f))[0];
+ const pend=SOL.filter(x=>!CERR.includes(x.estado)).sort((a,b)=>a.f.localeCompare(b.f)),alt=SOL.filter(pideAlta),cad=SOL.filter(avisaCad);
+ $('#p-correo').innerHTML=`<div class="sec"><div class="tit">Cómo se entera Compras sin tener la app abierta</div>
+  <div class="card"><b>1. Correo automático a la persona de la sección</b><small>Sale solo a los pocos minutos de enviar la solicitud, o de derivarla. Si se deriva, también se avisa a quien la pidió. Quien pide no tiene que abrir Outlook. Si se responde al correo, la respuesta llega a quien pide.</small></div>
+  <div class="card"><b>2. Resumen diario a las 8:00</b><small>Lo pendiente de cada sección, las altas en LN por hacer y las ofertas a punto de caducar. Lo que pasa de 5 días laborables se avisa también a ${ESCALA}.</small></div>
+  <div class="card"><b>3. Dentro de la app</b><small>Campana con el número de solicitudes por atender, que también sale en el título de la pestaña del navegador.</small></div>
+  <div class="card"><b>4. A quien pide</b><small>Correo automático cuando Compras contesta, con precio, plazo, validez y transporte, y otro ${DIAS_AVISO} días hábiles antes de que caduque la oferta. Si hay que dar de alta un artículo, al terminar recibe otro con todos los códigos, también el de transporte. Nunca lleva el precio de compra del artículo.</small></div>
+  <div class="card"><b>5. Recordatorio del resultado</b><small>A los ${DIAS_REC} días laborables de cotizar y cuando caduca, si no se sabe si se vendió. A los ${DIAS_SINRESP} días laborables de caducar pasa a «Sin respuesta».</small></div>
+  <div class="card"><b>6. Resumen semanal</b><small>A Dirección, de toda la compañía; a cada supervisor del Rutero, de su zona o equipo. Sin precios de compra.</small></div>
+ </div>
+ <div class="sec"><div class="tit">Quién recibe cada sección</div><div class="tabla"><table><thead><tr><th>Sección</th><th>Responsable en Compras</th></tr></thead><tbody>${Object.keys(SECC).map(k=>`<tr><td>${esc(SECC[k])}</td><td>${esc(respT(k))}${k==='OTR'?' · deriva según la consulta':''}</td></tr>`).join('')}</tbody></table></div></div>
+ <div class="sec"><div class="tit">Ejemplo 1 · solicitud nueva</div>${cabCorreo(correoSol(s))}</div>
+ ${c?`<div class="sec"><div class="tit">Ejemplo 2 · respuesta de Compras</div>${cabCorreo(correoResp(c))}</div>`:''}
+ <div class="sec"><div class="tit">Ejemplo 3 · resumen diario de las 8:00</div>
+  <p style="font-size:12.5px;color:#646568;margin:0 0 8px">Asunto: <b style="color:#1a1a2e">[Cotizaciones] ${pend.length} pendientes · ${pend.filter(fuera).length} fuera de plazo · ${alt.length} altas en LN · ${cad.length} a punto de caducar</b></p>
+  <div class="tabla"><table><thead><tr><th>Nº</th><th>Sección</th><th>Responsable</th><th>Estado</th><th>Antigüedad o aviso</th></tr></thead><tbody>${pend.map(x=>`<tr><td>${esc(x.id)}</td><td>${esc(SECC[x.secc])}</td><td>${esc(respS(x))}</td><td>${esc(x.estado)}</td><td>${semaforo(x)}</td></tr>`).join('')}${alt.map(x=>`<tr><td>${esc(x.id)}</td><td>${esc(SECC[x.secc])}</td><td>${esc(respS(x))}</td><td>${esc(x.estado)}</td><td>${chipAlta(x)||'<span class="chip a">Pendiente de alta</span>'}</td></tr>`).join('')}${cad.map(x=>`<tr><td>${esc(x.id)}</td><td>${esc(SECC[x.secc])}</td><td>${esc(respS(x))}</td><td>${esc(x.estado)}</td><td>${chipCad(x)}</td></tr>`).join('')}</tbody></table></div></div>`;
+ mostrar('p-correo');}
+
+// ---------- dirección ----------
+const R_V=['Vendida','Vendida en parte'];
+function cuenta(X){const v=X.filter(s=>R_V.includes(s.estado)).length,p=X.filter(s=>s.estado==='Perdida').length,sr=X.filter(s=>s.estado==='Sin respuesta').length;
+ return {v,p,sr,gan:v+p?v/(v+p):null,res:v+p+sr?(v+p)/(v+p+sr):null,eur:X.flatMap(s=>s.lin).reduce((a,l)=>a+(l.res&&l.res.e==='Vendido'?l.res.imp||0:0),0)};}
+const pc0=x=>x==null?'—':pct(x);
+const eur0=n=>n?Math.round(n).toLocaleString('es-ES',{useGrouping:'always'})+' €':'—';
+function verDir(){revisarCaducadas();cabDer('');mostrar('p-dir');const sup=null;$('#cabSub').textContent=ME.dir.sub;
+ pintarFiltros($('#filtrosD'),sup?['secc','tipo']:['reg','secc','tipo'],verDir);
+ $('#avReg').innerHTML=YO.rol==='supervision'?`<div class="aviso az">Ves las solicitudes de <b>${esc(YO.regiones.map(r=>REG_TXT[r]||r).join(', ')||'—')}</b> y las tuyas.</div>`:'';
+ const L=filtradas(sup?['secc','tipo']:['reg','secc','tipo']).filter(s=>!sup||esSuyo(sup,s)),cot=L.filter(s=>CERR.includes(s.estado)),C=cuenta(L);
+ const pl=cot.filter(fResp),enP=pl.filter(s=>labEntre(s.f,fResp(s))<=5).length;
+ $('#kpisD').innerHTML=kpi(L.length,'Solicitudes','Número de solicitudes con los filtros aplicados.')+kpi(L.filter(fuera).length,'Fuera de plazo','Sin cotizar y con más de 5 días laborables desde el envío.')
+  +kpi(pl.length?pct(enP/pl.length):'—','Contestadas en plazo','Contestadas por Compras en 5 días laborables o menos ÷ todas las contestadas.')
+  +kpi(pc0(C.res),'Con resultado','(Vendidas + perdidas) ÷ (vendidas + perdidas + sin respuesta). Mide si los comerciales y las tiendas informan. No cuenta las que siguen abiertas.')
+  +kpi(pc0(C.gan),'% vendidas','De las cotizaciones con resultado, cuántas acabaron en venta: (vendidas + vendidas en parte) ÷ (vendidas + vendidas en parte + perdidas). Cuenta cotizaciones, no euros. «Sin respuesta» no cuenta aquí: se ve en «Con resultado».')
+  +kpi(eur0(C.eur),'€ vendidos','Importe de los pedidos de LN enlazados con las cotizaciones. Mientras no se lea de LN, el importe cotizado.');
+ $('#tDir').innerHTML=Object.entries(SECC).filter(([k])=>F.secc.has(k)).map(([k,n])=>{const X=L.filter(s=>s.secc===k),c=cuenta(X);
+  return `<tr><td>${esc(n)}</td><td class="n">${X.length}</td><td class="n">${X.filter(s=>!CERR.includes(s.estado)).length}</td><td class="n">${X.filter(fuera).length}</td><td class="n">${X.filter(s=>CERR.includes(s.estado)).length}</td><td class="n">${c.v}</td><td class="n">${c.p}</td><td class="n">${c.sr}</td><td class="n">${pc0(c.gan)}</td><td class="n">${eur0(c.eur)}</td></tr>`;}).join('');
+ const G={};L.filter(s=>CERR.includes(s.estado)&&conP(s).length).forEach(s=>(G[[REG[s.tienda],s.tienda,s.sol].join('|')]??=[]).push(s));
+ $('#tSol').innerHTML=Object.entries(G).sort((a,b)=>a[0].localeCompare(b[0])).map(([k,X])=>{const [r,ti,so]=k.split('|'),c=cuenta(X);
+  return `<tr><td>${esc(so)}</td><td>${esc(r)}</td><td>${esc(ti)}</td><td class="n">${X.length}</td><td class="n">${X.filter(s=>ABIERTAS.includes(s.estado)).length}</td><td class="n">${c.v}</td><td class="n">${c.p}</td><td class="n">${c.sr}</td><td class="n">${pc0(c.res)}</td><td class="n">${pc0(c.gan)}</td><td class="n">${eur0(c.eur)}</td></tr>`;}).join('')||'<tr><td colspan="11" class="vacio">Sin cotizaciones con estos filtros.</td></tr>';
+ const per=L.flatMap(s=>s.lin).filter(l=>l.res&&l.res.e==='Perdido');
+ $('#tMot').innerHTML=MOTIVOS.map(m=>{const X=per.filter(l=>l.res.mot===m);if(!X.length)return '';const rf=X.filter(l=>+l.pref>0&&l.prefUn===l.r.un).map(l=>pvFin(l.r)/+l.pref-1);const me=rf.length?rf.reduce((a,b)=>a+b,0)/rf.length:null;
+  return `<tr><td>${m}</td><td class="n">${X.length}</td><td class="n">${eur0(X.reduce((a,l)=>a+(impCot(l)||0),0))}</td><td class="n">${me==null?'—':(me>0?'+':'')+pct(me)}</td></tr>`;}).join('')||'<tr><td colspan="4" class="vacio">Sin cotizaciones perdidas.</td></tr>';
+ const ve=VE_COSTE,filas=L.flatMap(s=>s.lin.filter(l=>CERR.includes(s.estado)&&conPrecio(s,l)).map(l=>({s,l,r:l.r,pv:pvFin(l.r)})));
+ $('#dirPC').innerHTML='<div class="tit">Cotizaciones con precio de compra</div>'+(ve?`<div class="tabla"><table><thead><tr><th>Nº</th><th>Sección</th><th>Artículo</th><th>Estado</th><th class="n">Compra</th><th class="n">Venta</th><th>Unidad</th><th class="n">Margen<button class="info" data-i="Margen = 1 − precio de compra neto ÷ precio de venta enviado. Es margen sobre venta.">i</button></th></tr></thead><tbody>${filas.map(({s,l,r,pv})=>`<tr><td>${esc(s.id)}</td><td>${esc(SECC[s.secc])}</td><td>${esc(l.desc)}</td><td><span class="chip ${CHIP[s.estado]}">${esc(s.estado)}</span></td><td class="n">${eur(r.pc)}</td><td class="n">${eur(pv)}</td><td>${esc(r.un)}</td><td class="n">${pv?pct(1-r.pc/pv):'—'}</td></tr>`).join('')||'<tr><td colspan="8" class="vacio">Sin cotizaciones con estos filtros.</td></tr>'}</tbody></table></div>`:`<div class="aviso az">🔒 El precio de compra y el margen solo los ven Compras, ${VEN_PC.join(' y ')}.</div>`);}
+
+
+// ---------- ⓘ ----------
+document.addEventListener('click',e=>{const b=e.target.closest('.info');const p=$('#pop');if(!b){p.classList.remove('on');return;}
+ e.stopPropagation();p.textContent=b.dataset.i;const r=b.getBoundingClientRect();p.style.left=Math.min(r.left+window.scrollX,window.innerWidth-350)+'px';p.style.top=(r.bottom+window.scrollY+6)+'px';p.classList.add('on');});
+
+</script>
+<script type="module">
+// ---------- Firebase (mismo proyecto, login y usuarios que el Rutero y Pedidos) ----------
+// La configuración del SDK es pública: la seguridad la dan las reglas de Firestore (fase H), no ocultar esto.
+import { initializeApp } from 'https://cdn.jsdelivr.net/npm/firebase@10.12.0/app/+esm';
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, getDocs,
+  query, where, orderBy, startAt, endAt, limit, onSnapshot, runTransaction, updateDoc, setDoc, terminate, clearIndexedDbPersistence } from 'https://cdn.jsdelivr.net/npm/firebase@10.12.0/firestore/+esm';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from 'https://cdn.jsdelivr.net/npm/firebase@10.12.0/auth/+esm';
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCFlXktr5ekgUji_iJmS1g1p3-J99Ljtww",
+  authDomain: "bigmat-pedidos-venta.firebaseapp.com",
+  projectId: "bigmat-pedidos-venta",
+  storageBucket: "bigmat-pedidos-venta.firebasestorage.app",
+  messagingSenderId: "136604898443",
+  appId: "1:136604898443:web:77ef9c2b70d8637d79f08e"
+};
+const app = initializeApp(FIREBASE_CONFIG);
+let db; try{ db = initializeFirestore(app, {localCache: persistentLocalCache({tabManager: persistentMultipleTabManager()})}); }
+catch(e){ console.error('caché local no disponible', e); db = getFirestore(app); }
+const auth = getAuth(app); auth.languageCode = 'es';
+const ADMINS = ['rossy.cuenca@bigmat.biz','li.lin@bigmat.biz'];
+const ROLES = ['comercial','tienda','compras','supervision','direccion','admin'];
+const ERR = {'auth/invalid-credential':'Correo o contraseña incorrectos.','auth/wrong-password':'Correo o contraseña incorrectos.',
+  'auth/user-not-found':'Correo o contraseña incorrectos.','auth/invalid-email':'El correo no es válido.','auth/missing-password':'Escribe tu contraseña.',
+  'auth/too-many-requests':'Demasiados intentos. Espera unos minutos o pulsa «He olvidado mi contraseña».',
+  'auth/network-request-failed':'Sin conexión. Revisa la cobertura e inténtalo de nuevo.','auth/user-disabled':'Tu usuario está desactivado. Contacta con Rossy Cuenca.',
+  'permission-denied':'no tienes permiso para esta operación','unavailable':'sin conexión con el servidor'};
+const cambios = s => s.docChanges().map(c => ({id: c.doc.id, tipo: c.type, data: c.doc.data()}));
+const leer = async (c, i) => { const s = await getDoc(doc(db, c, i)); return s.exists() ? s.data() : null; };
+
+window.FB = {
+  errorTxt: e => ERR[e && e.code] || (e && e.message) || String(e),
+  entrar: (email, pass) => signInWithEmailAndPassword(auth, email, pass),
+  olvide: email => sendPasswordResetEmail(auth, email),
+  // Al salir se borra la copia local (IndexedDB): en un PC compartido no deben quedar solicitudes ni precios de compra
+  salir: async () => { await signOut(auth); try{ await terminate(db); await clearIndexedDbPersistence(db); }catch(e){ console.error('caché local', e); } location.reload(); },
+  async cargarBase(veCoste){
+    const [config, portes, provs, margen, tiendas] = await Promise.all([leer('configCot','secciones'), leer('codigosPortes','lista'),
+      leer('proveedoresCot','lista'), veCoste ? leer('margenesNivel4','lista') : null, getDocs(collection(db,'tiendas'))]);
+    const T = []; tiendas.forEach(d => T.push({id: d.id, ...d.data()}));
+    return {config, portes: portes ? portes.lista : [], provs: provs ? provs.lista : [], margen, tiendas: T};
+  },
+  // Catálogo y clientes con comercial: los mismos documentos y la misma caché del móvil que Pedidos (se descargan solo si cambia la versión)
+  async cargarCatalogo(){
+    const m = await leer('catalogoApp','_meta'); if(!m) return {arts: [], clis: []};
+    const trae = async (claveV, clave, v, partes) => {
+      try{ if(localStorage.getItem(claveV) === v){ const g = JSON.parse(localStorage.getItem(clave) || 'null'); if(g) return g; } }catch(e){}
+      const ps = await Promise.all((partes || []).map(p => getDoc(doc(db,'catalogoApp',p))));
+      let L = []; ps.forEach(p => { if(p.exists()) L = L.concat(p.data().lista || []); });
+      try{ localStorage.setItem(clave, JSON.stringify(L)); localStorage.setItem(claveV, v); }catch(e){}
+      return L;
+    };
+    const [arts, clis] = await Promise.all([trae('catApp_v','catApp',m.version,m.partes), trae('cliApp_v','cliApp',m.cliVersion,m.cliPartes)]);
+    return {arts, clis};
+  },
+  // Cada usuario pide solo lo que puede ver: las reglas no filtran, rechazan la consulta entera
+  escuchar(p, onSol, onCoste, onErr){
+    const C = collection(db,'cotizaciones'), Q = [];
+    if(['compras','direccion','admin'].includes(p.rol)) Q.push(C);
+    else{
+      Q.push(query(C, where('solEmail','==',p.email)));
+      if(p.rol === 'tienda' && p.tienda) Q.push(query(C, where('tienda','==',p.tienda)));
+      if(p.rol === 'supervision' && p.regiones.length) Q.push(query(C, where('region','in',p.regiones.slice(0,10))));
+    }
+    Q.forEach(q => onSnapshot(q, s => onSol(cambios(s)), onErr));
+    if(p.veCoste) onSnapshot(collection(db,'cotizacionesCoste'), s => onCoste(cambios(s)), onErr);
+  },
+  crear(pub){
+    return runTransaction(db, async tx => {
+      const cref = doc(db,'contadores','cotizaciones'), c = await tx.get(cref);
+      if(!c.exists()) throw new Error('falta el contador de solicitudes. Avisa a Rossy Cuenca.');
+      const n = (c.data().n || 0) + 1, id = 'COT-' + String(n).padStart(4,'0');
+      tx.set(doc(db,'cotizaciones',id), {...pub, num: n});
+      tx.update(cref, {n, ultimo: id});
+      return {id, num: n};
+    });
+  },
+  actualizar: (id, upd) => updateDoc(doc(db,'cotizaciones',id), upd),
+  ponerCoste: (id, d) => setDoc(doc(db,'cotizacionesCoste',id), d),
+  // Clientes sin comercial (no están en la lista descargada): por código o por el principio de la razón social, como Pedidos
+  async buscarClientes(q){
+    const t = q.trim(), C = collection(db,'clientes'), cons = [], dig = /^\d+$/.test(t);
+    if(dig) [...new Set([t, t.startsWith('0') ? t : '0' + t])].forEach(pre => cons.push(getDocs(query(C, orderBy('partner'), startAt(pre), endAt(pre + '\uf8ff'), limit(8)))));
+    else cons.push(getDocs(query(C, orderBy('razonSocialLower'), startAt(t.toLowerCase()), endAt(t.toLowerCase() + '\uf8ff'), limit(8))));
+    const R = []; (await Promise.all(cons)).forEach(s => s.forEach(d => { const x = d.data(); if(x.activo !== false) R.push([d.id, x.razonSocial || d.id]); }));
+    return R;
+  },
+  obras: async p => { const d = await leer('obrasLN', p); return d ? (d.lista || []) : []; },
+  async refsProv(cod, n){
+    const ps = await Promise.all(Array.from({length: n}, (_, i) => getDoc(doc(db,'refsProveedor', cod + '_' + i))));
+    return ps.flatMap(p => p.exists() ? (p.data().lista || []) : []);
+  }
+};
+
+onAuthStateChanged(auth, async user => {
+  if(!user){ window.mostrarLogin(window.MSG_LOGIN || ''); return; }
+  const email = (user.email || '').toLowerCase(); let p = null;
+  try{ const s = await getDoc(doc(db,'usuarios',email)); if(s.exists()) p = s.data(); }catch(e){ console.error('perfil', e); }
+  if(ADMINS.includes(email)) p = Object.assign({nombre: email}, p || {}, {rol: 'admin', activo: true});
+  if(!p || p.activo !== true || !ROLES.includes(p.rol)){
+    window.MSG_LOGIN = 'Tu usuario no tiene acceso a Cotizaciones. Contacta con Rossy Cuenca (rossy.cuenca@bigmat.biz).';
+    await signOut(auth); return;
+  }
+  window.arrancar({email, nombre: p.nombre || email, rol: p.rol, plt: p.plt || '', cot: p.cot || {}});
+});
+</script>
+</body>
+</html>
