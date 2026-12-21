@@ -200,11 +200,10 @@ details.notas summary{cursor:pointer;font-weight:700;color:var(--az)}
         <ul class="res" id="fObraRes" style="display:none"></ul>
         <div id="fObraHint" style="font-size:12px;color:var(--gris);margin-top:4px"></div>
         <label class="l">Dirección de la obra <span class="ob">*</span></label><input class="i" id="fDir" placeholder="Calle, nº, población">
+        <label class="l">Tipo de camión <span class="na">◆ si hace falta</span></label><select class="i" id="fCam"><option value="">Sin indicar</option><option>Tráiler</option><option>Camión 3 ejes</option><option>Autodescarga</option></select>
         <label style="display:flex;gap:6px;align-items:center;margin-top:10px;font-size:14px;cursor:pointer"><input type="checkbox" id="fGrua"> Con grúa</label>
         <small style="color:var(--gris);font-size:11.5px">En la oferta de LN el transporte a obra va con el código TVDTOBRA. Con grúa, se añade TVGRU15M.</small>
       </div>
-      <label class="l">Tipo de transporte <span class="na">◆ si hace falta</span></label><select class="i" id="fCam"><option value="">Sin indicar</option><option>Tráiler</option><option>Camión 3 ejes</option><option>Autodescarga</option></select>
-      <small style="color:var(--gris);font-size:11.5px">Indícalo si la entrega, en obra o en tienda, necesita un camión concreto: puede tener un coste aparte del precio.</small>
       <div class="fila"><button class="btn peq" onclick="irPaso(2)">← Atrás</button><button class="btn prim" onclick="validarPaso3()">Siguiente →</button></div>
     </div>
     <div class="sec" id="paso4" style="display:none">
@@ -254,7 +253,7 @@ details.notas summary{cursor:pointer;font-weight:700;color:var(--az)}
     <div class="sec" id="dirPC"></div>
   </div>
 
-  <details class="notas"><summary>Notas y metodología</summary>
+  <details class="notas" id="notasMet" style="display:none"><summary>Notas y metodología</summary>
     <p><b>Precio de venta sugerido</b> = precio de compra neto ÷ (1 − margen % medio de la subfamilia). Margen % = Mrg.CoP.Act ÷ Vta.Act del cubo PLATAFORMA_VENTAS, nivel <code>Nivel4 Venta</code> (subfamilia), últimos 12 meses cerrados, todas las tiendas. Es margen sobre venta, no recargo sobre coste: con 30 % de margen, 10 € de compra = 14,29 € de venta (no 13 €).</p>
     <p><b>Precio de compra:</b> solo lo ven Compras y las personas que autoriza Dirección. Lo escribe Compras ya con descuentos: la app no lo toma de LN, donde algunos proveedores tienen cargada la tarifa. Va en un documento aparte protegido por las reglas de Firestore, no solo oculto en pantalla.</p>
     <p><b>Plazo de respuesta (semáforo):</b> verde &lt; 2 días laborables, ámbar de 2 a 5, rojo &gt; 5 (Compras, 17/12). Lo que está en rojo se avisa también al responsable de los retrasos de Compras.</p>
@@ -338,7 +337,7 @@ const CAMPOS={
  CON:[['prov','Proveedor','ob'],['ref','Referencia proveedor','ob'],['ln','Código LN',''],['desc','Descriptivo claro','ob'],['med','Medida','ob'],['cant','Cantidad según unidad','ob'],['uni','Unidad','ob'],['obs','Observaciones','']],
  CER:[['prov','Proveedor','ob'],['ref','Referencia proveedor','ob'],['mod','Modelo / colección',''],['desc','Descriptivo claro','ob'],['form','Formato (medidas)','ob'],['cant','Cantidad según unidad','ob'],['uni','Unidad','ob'],['obs','Comentarios','']],
  CAR:[['prov','Proveedor','ob'],['ref','Referencia proveedor','ob'],['desc','Descriptivo claro','ob'],['cant','Cantidad según unidad','ob'],['uni','Unidad','ob'],['plazo','Plazo de entrega','ob'],['obs','Comentarios','']],
- GEN:[['prov','Proveedor','na'],['ref','Referencia proveedor','na'],['desc','Descriptivo claro','ob'],['form','Presentación (si aplica)',''],['cant','Cantidad según unidad','ob'],['uni','Unidad','ob'],['obs','Comentarios','ob']]};
+ GEN:[['prov','Proveedor','na'],['ref','Referencia proveedor','na'],['desc','Descriptivo claro','ob'],['form','Presentación (si aplica)',''],['cant','Cantidad según unidad','ob'],['uni','Unidad','ob'],['obs','Comentarios','']]};
 // Hoja «ferre-pintura-electr-fonta» del Excel: Ferretería, Pintura, Electricidad, Fontanería. Sanitario, Cocinas y Otros: no están en el Excel (a confirmar)
 ['FER','ELE','PIN','FON','SAN','COC','OTR'].forEach(k=>CAMPOS[k]=CAMPOS.GEN);
 
@@ -412,6 +411,7 @@ let rol='com';
 // La lógica de pantallas es la de la maqueta v9 validada con Compras. Esta capa traduce entre la solicitud de la maqueta (SOL)
 // y los documentos de Firestore (modelo en f1\modelo_datos_F1.md), y escribe solo lo que cambia.
 let YO={email:'',nombre:'',rol:'',plt:'',tienda:'',regiones:[],secc:[],coste:false};
+const SOLO_NOTAS='rossy.cuenca@bigmat.biz';   // quien ve «Notas y metodología» (Rossy, 21/12/2026)
 let VE_COSTE=false,ES_CMP=false,ABIERTA=null,VISTAS=['com'],PRIMERA=true,CFG=null,SF_INFO={};
 const BASE={},BASEC={},COSTE={};               // última versión leída o escrita de cada solicitud y de su coste
 const esMiaL=s=>s.solEmail===YO.email||(YO.rol==='tienda'&&!!YO.tienda&&s.tienda===YO.tienda);
@@ -497,6 +497,7 @@ function repintar(){const p=(document.querySelector('.pant.on')||{}).id;
 
 // ---------- arranque ----------
 const REG_TXT={MADRID:'Madrid',BARCELONA:'Barcelona',CASTILLA_Y_LEON:'Castilla y León'};
+// Getafe: solo un centro; el que vale es A32 («GETAFE 2» en tiendas) y se muestra como GETAFE (Rossy, 21/12)
 let TIENDAS=[],REFS={},CARGA_REFS={};
 const UN_LN={};UNID.forEach(([t,c])=>UN_LN[c]=t);Object.assign(UN_LN,{ud:'ud',ut:'ud',pz:'pieza',cx:'caja',sc:'saco',pl:'palet',tm:'tonelada',m:'m',l:'litro',lt:'litro'});
 const unTxt=c=>UN_LN[String(c||'').toLowerCase()]||c||'';
@@ -512,7 +513,9 @@ async function arrancar(p){$('#pLogin').style.display='none';$('#pCarga').style.
   PERS=[...new Set(Object.values(RESP).flat())];ESCALA=((CFG.escalado||[])[0]||{}).nombre||'Compras';VEN_PC=CFG.venCoste||[];
   B.portes.forEach(x=>TC[x[0]]=x[1]);
   PROV=B.provs.map(x=>({c:x[0],n:x[1],na:x[2],tz:x[3]}));
-  TIENDAS=B.tiendas.filter(t=>t.activo!==false&&t.tipoCentro==='Tienda'&&t.region!=='SEDE'&&!['L91','L93'].includes(t.id)).sort((a,b)=>(a.region+a.nombre).localeCompare(b.region+b.nombre,'es'));
+  // Lista para autocompletar el proveedor en la respuesta de Compras (Rossy, 21/12)
+  {let dl=document.getElementById('dlProv');if(!dl){dl=document.createElement('datalist');dl.id='dlProv';document.body.appendChild(dl);}dl.innerHTML=PROV.map(x=>`<option value="${esc(x.n)}">`).join('');}
+  TIENDAS=B.tiendas.filter(t=>t.activo!==false&&t.tipoCentro==='Tienda'&&t.region!=='SEDE'&&!['L91','L93','A01'].includes(t.id)).map(t=>t.id==='A32'?{...t,nombre:'GETAFE'}:t).sort((a,b)=>(a.region+a.nombre).localeCompare(b.region+b.nombre,'es'));
   B.tiendas.forEach(t=>REG[t.nombre]=REG_TXT[t.region]||t.region);REGS=[...new Set(TIENDAS.map(t=>REG[t.nombre]))];
   if(B.margen){const M=B.margen;SF_INFO={desde:M.desde,hasta:M.hasta,criterio:M.criterio||''};
    SUBF=Object.entries(M.sf||{}).filter(([k])=>!/^(98|99|#)/.test(k)&&k!=='None').sort((a,b)=>a[0].localeCompare(b[0]))
@@ -525,6 +528,7 @@ async function arrancar(p){$('#pLogin').style.display='none';$('#pCarga').style.
  document.querySelectorAll('.ver button[data-rol]').forEach(b=>b.style.display=VISTAS.includes(b.dataset.rol)?'':'none');
  $('#verBar').style.display=VISTAS.length>1?'':'none';
  $('#sesNom').textContent=YO.nombre+' · '+YO.email;$('#sesBar').style.display='block';
+ const nm=$('#notasMet');if(nm)nm.style.display=YO.email===SOLO_NOTAS?'':'none';   // notas y metodología: solo Rossy (21/12)
  FB.cargarCatalogo().then(C=>{CAT=C.arts.map(a=>({c:a[0],d:a[1],k:a[2]||'',u:unTxt(a[3]),p:'',r:'',e:'',sf:'',pv:null}));
   const ya=new Set(CLI.map(c=>c.c));C.clis.forEach(c=>{if(!ya.has(c[0]))CLI.push({c:c[0],n:c[1],obras:null});});}).catch(e=>console.error('catálogo',e));
  $('#pCarga').style.display='none';
@@ -534,7 +538,7 @@ async function arrancar(p){$('#pLogin').style.display='none';$('#pCarga').style.
 // ---------- tienda, cliente, obras y referencias de proveedor (datos de LN) ----------
 function pintarTiendaSel(){const sel=$('#fTienda'),esT=YO.rol==='tienda';$('#bQuien').style.display=esT?'':'none';
  if(esT){$('#bTienda').innerHTML=`<label class="l">Tienda</label><div style="padding:9px 0;font-weight:700">${esc(YO.tienda)}</div>`;pintarQuien();return;}
- const g=localStorage.getItem('cot_tienda')||'';
+ const g='';
  sel.innerHTML='<option value="">Elige…</option>'+REGS.map(r=>`<optgroup label="${esc(r)}">${TIENDAS.filter(t=>REG[t.nombre]===r).map(t=>`<option ${t.nombre===g?'selected':''}>${esc(t.nombre)}</option>`).join('')}</optgroup>`).join('');}
 // Correo para el aviso: solo dominios de BigMat (las reglas fase H exigen lo mismo)
 const CORREO_OK=/^[a-z0-9._%+-]+@(bigmat\.biz|bigmat\.es|bigmatlaplataforma\.es)$/i;
@@ -619,7 +623,7 @@ function irPaso(n){$('#bQuien').style.display=YO.rol==='tienda'&&n===1?'':'none'
  [...$('#pasos').children].forEach((s,i)=>s.className=i+1<n?'ok':i+1===n?'on':'');}
 document.querySelectorAll('[data-tipo]').forEach(b=>b.onclick=()=>{if(!quienOk())return;N.tipo=b.dataset.tipo;document.querySelectorAll('[data-tipo]').forEach(o=>o.classList.toggle('sel',o===b));irPaso(2);});
 document.querySelectorAll('[data-secc]').forEach(b=>b.onclick=()=>{N.secc=b.dataset.secc;$('#fEnt').onchange();document.querySelectorAll('[data-secc]').forEach(o=>o.classList.toggle('sel',o===b));irPaso(3);});
-$('#fEnt').onchange=()=>{$('#fObraBox').style.display=$('#fEnt').value==='Entrega en obra'?'block':'none';pintarHintObra();};
+$('#fEnt').onchange=()=>{const ob=$('#fEnt').value==='Entrega en obra';$('#fObraBox').style.display=ob?'block':'none';if(!ob){$('#fCam').value='';$('#fGrua').checked=false;}pintarHintObra();};
 $('#fCli').oninput=()=>{CLISEL=null;OBRASEL=null;pintarHintCli();pintarHintObra();const r=buscarCli($('#fCli').value);const ul=$('#fCliRes');
  ul.style.display=$('#fCli').value.trim()?'block':'none';
  ul.innerHTML=r.map(c=>`<li data-c="${esc(c.c)}">${esc(c.n)}<br><small>Partner: ${esc(c.c)}${c.obras&&c.obras.length?' · '+c.obras.length+' obra(s) en LN':''}</small></li>`).join('')+'<li data-nuevo="1" style="color:var(--nar)">➕ No está en LN: cliente potencial (escribe el nombre)</li>';buscarCliRemoto($('#fCli').value);};
@@ -715,10 +719,10 @@ function enviarSolicitud(){let ok=true,sinArt=false;
   const pv=div.querySelector('.provi');if(pv){const vacio=!(l.prov||'').trim();const valido=l.provNuevo||PROV.some(p=>p.n===l.prov);
    ok=marcar(pv,pv.dataset.o==='ob'?(!vacio&&valido):(vacio||valido))&&ok;}});
  if(!ok){alert(sinArt?'Falta elegir el artículo en la lista de resultados.':'Faltan campos obligatorios (marcados en rojo).');return;}
- hoy=new Date();const f=hoy.toISOString();const quien=YO.rol==='tienda'?$('#fVend').value.trim():ME.com.nom,ti=tiendaSel();const aviso=YO.rol==='tienda'?$('#fCorreo').value.trim().toLowerCase():YO.email;if(YO.rol==='tienda'){localStorage.setItem('cot_vend',quien);localStorage.setItem('cot_correo',aviso);}else localStorage.setItem('cot_tienda',ti);const obra=$('#fEnt').value==='Entrega en obra';
+ hoy=new Date();const f=hoy.toISOString();const quien=YO.rol==='tienda'?$('#fVend').value.trim():ME.com.nom,ti=tiendaSel();const aviso=YO.rol==='tienda'?$('#fCorreo').value.trim().toLowerCase():YO.email;if(YO.rol==='tienda'){localStorage.setItem('cot_vend',quien);localStorage.setItem('cot_correo',aviso);}else localStorage.removeItem('cot_tienda');const obra=$('#fEnt').value==='Entrega en obra';
  const tipo=N.tipo==='B'&&N.lin.every(l=>l.art)?'A':N.tipo;const hist=[[f,'Enviada por '+quien+(YO.rol==='tienda'?' ('+ti+')':'')]];
  if(tipo!==N.tipo)hist.push([f,'Pasa a «artículo existente»: todas las referencias ya estaban en LN']);
- const nueva=({tipo,secc:N.secc,sol:quien,solEmail:YO.email,avisoA:aviso,solRol:YO.rol,plt:YO.plt,tienda:ti,region:(TIENDAS.find(x=>x.nombre===ti)||{}).region||'',cli:$('#fCli').value,cliCod:CLISEL.c,cliNuevo:!!CLISEL.nuevo,obra:obra?$('#fObra').value:'',obraCod:obra&&OBRASEL?OBRASEL.cod:'',nec:$('#fFecha').value,ent:$('#fEnt').value,dir:obra?$('#fDir').value:'',cam:$('#fCam').value,grua:obra&&$('#fGrua').checked,
+ const nueva=({tipo,secc:N.secc,sol:quien,solEmail:YO.email,avisoA:aviso,solRol:YO.rol,plt:YO.plt,tienda:ti,region:(TIENDAS.find(x=>x.nombre===ti)||{}).region||'',cli:$('#fCli').value,cliCod:CLISEL.c,cliNuevo:!!CLISEL.nuevo,obra:obra?$('#fObra').value:'',obraCod:obra&&OBRASEL?OBRASEL.cod:'',nec:$('#fFecha').value,ent:$('#fEnt').value,dir:obra?$('#fDir').value:'',cam:obra?$('#fCam').value:'',grua:obra&&$('#fGrua').checked,
   estado:'Enviada',f,lin:N.lin.map(l=>({...l})),hist,msgs:$('#fCom').value.trim()?[[quien,f,$('#fCom').value.trim()]]:[]});
  const bt=document.querySelector('#paso4 .btn.prim');bt.disabled=true;bt.textContent='Enviando…';
  crearSol(nueva).then(id=>enviada(id)).catch(e=>alert('No se ha podido enviar: '+FB.errorTxt(e))).finally(()=>{bt.disabled=false;bt.textContent='Enviar a Compras';});}
@@ -770,7 +774,7 @@ function cabeceraSol(s){return `<div class="card"><div style="display:flex;justi
  <small>${esc(s.cli)}${s.cliCod?' ('+esc(s.cliCod)+')':''}${s.cliNuevo?' · ◆ cliente sin alta en LN':''}${s.obra?' · '+esc(s.obra):''}${s.obraCod?' ('+esc(s.obraCod)+')':(s.obra&&s.ent==='Entrega en obra'&&s.obraCod===''?' · obra nueva':'')}<br>Solicita ${esc(s.sol)} · necesario el ${fmtL(s.nec)} · ${esc(s.ent)}${s.dir?' ('+esc(s.dir)+')':''}${s.grua?' · <b style="color:inherit">con grúa</b>':''}${s.cam?' · transporte: '+esc(s.cam):''}</small></div>`;}
 function hiloHtml(s,yo){return `<div class="tit">Mensajes</div>${s.msgs.length?s.msgs.map(m=>`<div class="msg ${m[0]===yo?'yo':'otro'}"><small>${esc(m[0])} · ${fmtF(m[1])}</small>${esc(m[2])}</div>`).join(''):'<div class="vacio">Sin mensajes.</div>'}
  <div class="fila"><input class="i" id="mTxt" placeholder="Escribe un mensaje" style="flex:1"><button class="btn peq" onclick="enviarMsg('${s.id}')">Enviar</button></div>`;}
-function enviarMsg(id){const yo=rol==='com'?persona():ME.cmp.nom;if(yo==null)return;const t=$('#mTxt').value.trim();if(!t)return;const s=SOL.find(x=>x.id===id);s.msgs.push([yo,hoy.toISOString(),t,rol==='cmp'?'c':'s']);rol==='com'?verDet(id):verResp(id);}
+function enviarMsg(id){const yo=rol==='com'?persona():ME.cmp.nom;if(yo==null)return;const t=((document.querySelector((rol==='com'?'#p-det':'#p-resp')+' #mTxt')||{}).value||'').trim();if(!t)return;const s=SOL.find(x=>x.id===id);s.msgs.push([yo,hoy.toISOString(),t,rol==='cmp'?'c':'s']);rol==='com'?verDet(id):verResp(id);}
 function avisoDet(s){if(!multi(s)||CERR.includes(s.estado))return '';const G=grupos(s).filter(g=>!g.ok);
  return `<div class="aviso az">Tu solicitud la contestan ${grupos(s).length} secciones: ${esc(seccS(s))}. ${nOk(s)?`Ya tienes ${nOk(s)} de ${s.lin.length} artículos contestados; falta lo de ${esc(G.map(g=>SECC[g.k]).join(' y '))}.`:'Te avisamos por correo cada vez que conteste una.'} Cada parte llega con el transporte de sus artículos.</div>`;}
 function verDet(id,recien){ABIERTA=id;const s=SOL.find(x=>x.id===id);if(!s)return verInicio();if(esMiaL(s)&&s.actSol&&(!s.vistoSol||s.vistoSol<s.actSol))s.vistoSol=new Date().toISOString();cabDer('<button class="volver" onclick="verInicio()">← Mis solicitudes</button>');
@@ -837,7 +841,7 @@ const filtradas=keys=>SOL.filter(s=>keys.every(k=>k==='reg'?F.reg.has(REG[s.tien
 function kpi(v,n,info){return `<div class="kpi"><div class="v">${v}</div><div class="n">${n}<button class="info" data-i="${esc(info)}">i</button></div></div>`;}
 
 // ---------- compras: bandeja ----------
-function verBandeja(){const nP=SOL.filter(s=>['Enviada','En Compras'].includes(s.estado)).length;document.title=`(${nP}) Cotizaciones`;cabDer(`<span class="chip r" style="font-size:13px" title="Solicitudes por atender">🔔 ${nP}</span><button class="volver" onclick="verCorreo()">¿Cómo se entera Compras?</button>`);$('#avDer').innerHTML='';mostrar('p-bandeja');pintarFiltros($('#filtrosC'),['secc','resp','estado','tipo','der'],verBandeja);
+function verBandeja(){const nP=SOL.filter(s=>['Enviada','En Compras'].includes(s.estado)).length;document.title=`(${nP}) Cotizaciones`;cabDer(`<span class="chip r" style="font-size:13px" title="Solicitudes por atender">🔔 ${nP}</span>${YO.email===SOLO_NOTAS?`<button class="volver" onclick="verCorreo()">¿Cómo se entera Compras?</button>`:""}`);$('#avDer').innerHTML='';mostrar('p-bandeja');pintarFiltros($('#filtrosC'),['secc','resp','estado','tipo','der'],verBandeja);
  const L=filtradas(['secc','resp','estado','tipo','der']);const pend=L.filter(s=>['Enviada','En Compras'].includes(s.estado));
  const resp=L.filter(s=>s.hist.some(h=>/^(Cotizada|Respondida)/.test(h[1])));
  const tm=resp.length?resp.reduce((a,s)=>{const h=s.hist.find(h=>/^(Cotizada|Respondida)/.test(h[1]));return a+(new Date(h[0])-new Date(s.f))/864e5;},0)/resp.length:null;
@@ -849,7 +853,7 @@ function verBandeja(){const nP=SOL.filter(s=>['Enviada','En Compras'].includes(s
 function verResp(id){ABIERTA=id;const s=SOL.find(x=>x.id===id);if(!s)return verBandeja();cabDer('<button class="volver" onclick="verBandeja()">← Bandeja</button>');
  if(ES_CMP&&s.estado==='Enviada'){s.estado='En Compras';s.hist.push([hoy.toISOString(),'Compras la toma ('+ME.cmp.nom+')']);}
  const edit=ES_CMP&&['En Compras','Pendiente de proveedor'].includes(s.estado);
- let h=`<div class="sec">${!CERR.includes(s.estado)&&s.der?`<div class="aviso amb">↪ <b style="color:inherit">Derivada de ${esc(s.der.de)}</b> por ${esc(s.der.por)}${s.der.nota?': '+esc(s.der.nota):''}</div>`:''}${cabeceraSol(s)}</div><div class="sec"><div class="tit">Respuesta por artículo</div>`;
+ let h=`<div class="sec">${!CERR.includes(s.estado)&&s.der?`<div class="aviso amb">↪ <b style="color:inherit">Derivada de ${esc(s.der.de)}</b> por ${esc(s.der.por)}${s.der.nota?': '+esc(s.der.nota):''}</div>`:''}${cabeceraSol(s)}</div>`+(edit?`<div class="sec"><div class="tit">¿No es de tu sección? Derívala antes de empezar</div>${casDer(s)}<div class="fila"><select class="i" id="selDer" style="flex:1;min-width:220px"><option value="">¿A quién va? Elige sección o persona…</option>${Object.keys(SECC).map(k=>`<optgroup label="${esc(SECC[k])}">${k!==s.secc||s.asig||multi(s)?`<option value="${k}|">${esc(SECC[k])} · ${RESP[k].length>1?'todo el equipo':esc(RESP[k][0])}</option>`:''}${RESP[k].length>1?RESP[k].map((p,j)=>p===s.asig&&k===s.secc&&!multi(s)?'':`<option value="${k}|${j}">${esc(SECC[k])} · solo ${esc(p)}</option>`).join(''):''}</optgroup>`).join('')}</select><input class="i" id="motDer" placeholder="Nota (opcional; la ve también quien pidió)" style="flex:1;min-width:160px"><button class="btn peq" onclick="derivar('${s.id}')">↪ Derivar</button></div></div>`:"")+`<div class="sec"><div class="tit">Respuesta por artículo</div>`;
  h+=s.lin.map((l,i)=>{const r=l.r||(l.r={prov:l.prov||'',pc:null,un:l.uni||'',plazo:'',portes:'Incluidos',valid:isoD(masD(DIAS_VALID)),txt:'',conPrecio:false,sf:(CAT.find(a=>a.c===l.art)||{}).sf||'',pvf:null,motivo:''});
   const dis=edit&&!l.ok?'':'disabled';
   return `<div class="card" data-i="${i}"><b>${i+1}. ${esc(l.desc)}</b>${tagArt(s,l)}<small>${lineaTexto(l)}${l.cant?`<br>Cantidad: ${esc(l.cant)} ${esc(l.uni||'')}`:''}${l.obs?' · '+esc(l.obs):''}</small>${refTxt(l)}
@@ -857,7 +861,7 @@ function verResp(id){ABIERTA=id;const s=SOL.find(x=>x.id===id);if(!s)return verB
    <label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:13px;cursor:pointer"><input type="checkbox" ${r.conPrecio?'checked':''} ${dis} onchange="ponPrecio('${s.id}',${i},this.checked)"> Proponer un artículo con precio</label>${r.conPrecio?`<div class="grid2"><div><label class="l">Artículo que propones <span class="ob">*</span></label><input class="i r" data-k="prop" value="${esc(r.prop||'')}" ${dis}></div><div><label class="l">Código LN <span class="na">◆ si ya existe</span></label><input class="i r" data-k="codLN" inputmode="numeric" value="${esc(r.codLN||'')}" placeholder="Vacío = habrá que darlo de alta" ${dis}></div></div>`:''}`:''}
    <div style="${s.tipo==='C'&&!r.conPrecio?'display:none':''}"><div class="priv"><div class="ptit">🔒 Solo lo ven Compras, ${VEN_PC.join(' y ')} · el solicitante no ve este bloque</div>
    <div class="resp">
-    <div class="w2"><label class="l">Proveedor</label><input class="i r" data-k="prov" value="${esc(r.prov)}" ${dis}></div>
+    <div class="w2"><label class="l">Proveedor</label><input class="i r" data-k="prov" list="dlProv" autocomplete="off" placeholder="Escribe y elige de la lista" value="${esc(r.prov)}" ${dis}></div>
     <div><label class="l">Precio compra neto<button type="button" class="info" data-i="Con todos los descuentos aplicados. La app no lo toma de LN porque en algunos proveedores está cargada la tarifa, y el PV saldría demasiado alto.">i</button></label><input class="i r" data-k="pc" type="number" step="0.001" value="${r.pc??''}" ${dis}></div>
     <div><label class="l">Unidad</label>${selUn('r','un',r.un,dis)}</div>
     <div class="w2"><label class="l">Subfamilia (Nivel4)</label><select class="i r" data-k="sf" ${dis}><option value="">Elige…</option>${SUBF.map(x=>`<option value="${esc(x.n)}" ${x.n===r.sf?'selected':''}>${esc(x.n)}${x.fiable?'':' · usa el margen de la sección'}</option>`).join('')}</select></div>
@@ -867,7 +871,7 @@ function verResp(id){ABIERTA=id;const s=SOL.find(x=>x.id===id);if(!s)return verB
    <div class="pv" id="pv${i}"></div><div id="av${i}"></div></div></div>`;}).join('');
  h+='</div><div id="bTte"></div>'+avisoParc(s);
  {const dc=derCorreos(s);if(dc)h+=`<div class="sec"><div class="tit">Derivaciones y sus correos</div>${dc}</div>`;}
- if(edit)h+=`<div class="sec"><div class="tit">Derivar</div>${casDer(s)}<div class="fila"><select class="i" id="selDer" style="flex:1;min-width:220px"><option value="">¿A quién va? Elige sección o persona…</option>${Object.keys(SECC).map(k=>`<optgroup label="${esc(SECC[k])}">${k!==s.secc||s.asig||multi(s)?`<option value="${k}|">${esc(SECC[k])} · ${RESP[k].length>1?'todo el equipo':esc(RESP[k][0])}</option>`:''}${RESP[k].length>1?RESP[k].map((p,j)=>p===s.asig&&k===s.secc&&!multi(s)?'':`<option value="${k}|${j}">${esc(SECC[k])} · solo ${esc(p)}</option>`).join(''):''}</optgroup>`).join('')}</select><input class="i" id="motDer" placeholder="Nota (opcional; la ve también quien pidió)" style="flex:1;min-width:160px"><button class="btn peq" onclick="derivar('${s.id}')">↪ Derivar</button></div></div>`;
+ 
  if(edit)h+=`<div class="sec"><div class="fila"><button class="btn" onclick="cambiar('${s.id}','Pendiente de proveedor','Compras pide precio al proveedor')">⏳ Pendiente de proveedor</button>${botEnv(s)}</div></div>`;
  if(['Cotizada','Respondida'].includes(s.estado))h+=`<div class="sec"><div class="aviso verde">✅ Respuesta guardada. ${esc(s.sol)} recibirá el aviso por correo sin que tengas que enviar nada.<br><button class="btn verde" style="margin-top:8px" onclick="verAviso('resp','${s.id}')">👁 Ver el correo que recibe</button><br><small>El correo no lleva el precio de compra del artículo. Sí lleva el coste del transporte, para la orden de compra.</small></div></div>`;
  const rs=conP(s).filter(l=>l.res);if(rs.length)h+=`<div class="sec"><div class="tit">Resultado</div>${rs.map(l=>`<div class="card"><b>${esc(l.desc)}</b><small style="font-size:13px">${txtRes(l)}</small></div>`).join('')}</div>`;
