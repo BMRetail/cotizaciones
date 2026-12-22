@@ -414,7 +414,10 @@ let rol='com';
 // ---------- datos reales (Firestore) · F1, 19/12/2026 ----------
 // La lógica de pantallas es la de la maqueta v9 validada con Compras. Esta capa traduce entre la solicitud de la maqueta (SOL)
 // y los documentos de Firestore (modelo en f1\modelo_datos_F1.md), y escribe solo lo que cambia.
-let YO={email:'',nombre:'',rol:'',plt:'',tienda:'',regiones:[],secc:[],coste:false};
+let YO={email:'',nombre:'',rol:'',plt:'',tienda:'',regiones:[],cats:[],secc:[],coste:false};
+// Equipo de quien pide (comerciales/{plt}.categoria, el mismo del Rutero): decide qué ve cada supervisor (Rossy, 22/12/2026)
+const CAT_TXT={'F.VTA':'F.VTA','TIENDA':'directores de tienda','COMANDO':'COMANDO'};
+const zonaTxt=()=>YO.cats.map(c=>CAT_TXT[c]||c).join(' y ')+(YO.regiones.length?' de '+YO.regiones.map(r=>REG_TXT[r]||r).join(', '):'');
 const SOLO_NOTAS='rossy.cuenca@bigmat.biz';   // quien ve «Notas y metodología» (Rossy, 21/12/2026)
 let VE_COSTE=false,ES_CMP=false,ABIERTA=null,VISTAS=['com'],PRIMERA=true,CFG=null,SF_INFO={};
 const BASE={},BASEC={},COSTE={};               // última versión leída o escrita de cada solicitud y de su coste
@@ -434,7 +437,7 @@ function aDoc(s){const lin=[],res={},cl={};
   delete x.res;delete x.ln;delete x.lnNo;delete x.sinCod;
   if(l.r){const m=l.r.mg??margen(l.r.sf);cl[i]={pc:l.r.pc??null,mg:m??null,mgFijo:l.r.mg??null,pvSug:pvSug(l.r)??null,motivo:l.r.motivo||''};x.r.pv=pvFin(l.r)??null;delete x.r.pc;delete x.r.motivo;delete x.r.mg;}
   lin.push(x);});
- const pub={num:s.num??null,f:s.f,tipo:s.tipo,solEmail:s.solEmail||'',avisoA:s.avisoA||'',solNombre:s.sol||'',solRol:s.solRol||'',plt:s.plt||'',tienda:s.tienda||'',region:s.region||'',
+ const pub={num:s.num??null,f:s.f,tipo:s.tipo,solEmail:s.solEmail||'',avisoA:s.avisoA||'',solNombre:s.sol||'',solRol:s.solRol||'',plt:s.plt||'',tienda:s.tienda||'',region:s.region||'',...(s.cat?{cat:s.cat}:{}),
   cli:{cod:s.cliCod||'',nombre:s.cli||'',nuevo:!!s.cliNuevo},obra:{cod:s.obraCod||'',nombre:s.obra||'',dir:s.dir||''},
   ent:s.ent||'',grua:!!s.grua,cam:s.cam||'',nec:s.nec||'',estado:s.estado,secc:s.secc,asig:s.asig||null,lin,
   tte:Object.entries(s.tte||{}).map(([p,t])=>({p,...t})),der:s.der||null,ders:s.ders||[],ultDer:s.ultDer||null,parc:s.parc||null,res,
@@ -442,7 +445,7 @@ function aDoc(s){const lin=[],res={},cl={};
  return {pub:limpio(pub),cost:{lin:limpio(cl)}};}
 // Documentos -> solicitud de la maqueta
 function deDoc(id,d,c){const o=d.obra||{},k=d.cli||{};
- const s={id,num:d.num,f:d.f,tipo:d.tipo,solEmail:d.solEmail,avisoA:d.avisoA||'',sol:d.solNombre,solRol:d.solRol,plt:d.plt,tienda:d.tienda,region:d.region,
+ const s={id,num:d.num,f:d.f,tipo:d.tipo,solEmail:d.solEmail,avisoA:d.avisoA||'',sol:d.solNombre,solRol:d.solRol,plt:d.plt,tienda:d.tienda,region:d.region,cat:d.cat||'',
   cli:k.nombre||'',cliCod:k.cod||'',cliNuevo:!!k.nuevo,obra:o.nombre||'',obraCod:o.cod||'',dir:o.dir||'',ent:d.ent,grua:!!d.grua,cam:d.cam||'',nec:d.nec,
   estado:d.estado,secc:d.secc,asig:d.asig||null,lin:limpio(d.lin||[]),tte:{},der:d.der||null,ders:limpio(d.ders||[]),ultDer:limpio(d.ultDer),parc:limpio(d.parc),
   msgs:(d.msgs||[]).map(m=>m.q?[m.de,m.f,m.t,m.q]:[m.de,m.f,m.t]),hist:(d.hist||[]).map(h=>[h.f,h.t]),vistoSol:d.vistoSol||null,act:d.act||null,actSol:d.actSol||null};
@@ -493,7 +496,7 @@ async function sincronizar(forzar){hoy=new Date();if(RED.fallo&&!forzar)return; 
 function reponer(id){const i=SOL.findIndex(x=>x.id===id);if(i>=0&&BASE[id]){SOL[i]=deDoc(id,BASE[id],COSTE[id]);HECHO[id]=huella(SOL[i]);}}
 // Alta: el número sale del contador en la misma operación (transacción)
 async function crearSol(s){s.act=new Date().toISOString();const {pub}=aDoc(s);delete pub.num;   // act al crear: la VM busca los avisos por act
- const r=await FB.crear(pub);s.id=r.id;s.num=r.num;pub.num=r.num;BASE[r.id]=limpio(pub);
+ const r=await FB.crear(pub);s.id=r.id;s.num=r.num;pub.num=r.num;if(r.cat)s.cat=pub.cat=r.cat;BASE[r.id]=limpio(pub);
  const loc=SOL.find(x=>x.id===r.id);if(!loc)SOL.push(s);HECHO[r.id]=huella(loc||s);return r.id;}
 
 // ---------- lectura en vivo: lo que llega de fuera sustituye a la copia local, salvo que esta pantalla tenga cambios sin guardar ----------
@@ -557,7 +560,7 @@ function cargarCat(){if(CAT_OK||CAT_YENDO)return;CAT_YENDO=true;
  FB.cargarCatalogo().then(C=>{const antes=CAT;CAT=C.arts.map(a=>({c:a[0],d:a[1],k:a[2]||'',u:unTxt(a[3]),p:'',r:'',e:'',sf:'',pv:null}));antes.forEach(alCAT);
   const ya=new Set(CLI.map(c=>c.c));C.clis.forEach(c=>{if(!ya.has(c[0]))CLI.push({c:c[0],n:c[1],obras:null});});CAT_OK=true;}).catch(e=>console.error('catálogo',e)).finally(()=>{CAT_YENDO=false;});}
 async function arrancar(p){$('#pLogin').style.display='none';$('#pCarga').style.display='block';
- const c=p.cot||{};YO={email:p.email,nombre:p.nombre,rol:p.rol,plt:p.plt||'',tienda:c.tienda||'',regiones:c.regiones||[],secc:c.secc||[],coste:c.coste===true};
+ const c=p.cot||{};YO={email:p.email,nombre:p.nombre,rol:p.rol,plt:p.plt||'',tienda:c.tienda||'',regiones:c.regiones||[],cats:p.categorias||[],secc:c.secc||[],coste:c.coste===true};
  ES_CMP=['compras','admin'].includes(YO.rol);VE_COSTE=ES_CMP||YO.coste;
  VISTAS={comercial:['com'],tienda:['com'],compras:['cmp'],supervision:['dir','com'],direccion:['dir'],admin:['cmp','com','dir']}[YO.rol]||[];
  try{const B=await FB.cargarBase(VE_COSTE);
@@ -577,14 +580,14 @@ async function arrancar(p){$('#pLogin').style.display='none';$('#pCarga').style.
  F.reg=new Set(REGS);F.resp=new Set(PERS);cargaPend();
  const tN=YO.tienda?` · Tienda ${YO.tienda}`:'';
  ME.com={nom:YO.nombre,sub:YO.nombre+tN};ME.cmp={nom:YO.nombre,sub:YO.nombre+' · Compras'+(YO.secc.length?' · '+YO.secc.map(k=>SECC[k]).join(', '):'')};
- ME.dir={nom:YO.nombre,sub:YO.nombre+(YO.rol==='supervision'?' · Supervisión'+(YO.regiones.length?' · '+YO.regiones.map(r=>REG_TXT[r]||r).join(', '):''):' · Dirección')+(VE_COSTE?' · ve el precio de compra':'')};
+ ME.dir={nom:YO.nombre,sub:YO.nombre+(YO.rol==='supervision'?' · Supervisión'+(YO.cats.length?' · '+zonaTxt():''):' · Dirección')+(VE_COSTE?' · ve el precio de compra':'')};
  document.querySelectorAll('.ver button[data-rol]').forEach(b=>b.style.display=VISTAS.includes(b.dataset.rol)?'':'none');
  $('#verBar').style.display=VISTAS.length>1?'':'none';
  $('#sesNom').textContent=YO.nombre+' · '+YO.email;$('#sesBar').style.display='block';
  const nm=$('#notasMet');if(nm)nm.style.display=YO.email===SOLO_NOTAS?'':'none';   // notas y metodología: solo Rossy (21/12)
  cargarCat();
  $('#pCarga').style.display='none';
- FB.escuchar({email:YO.email,rol:YO.rol,tienda:YO.tienda,regiones:YO.regiones,veCoste:VE_COSTE},recibirSol,recibirCoste,
+ FB.escuchar({email:YO.email,rol:YO.rol,tienda:YO.tienda,regiones:YO.regiones,cats:YO.cats,veCoste:VE_COSTE},recibirSol,recibirCoste,
   e=>avisoError('Se ha cortado la conexión con los datos: '+FB.errorTxt(e)+'. Recarga la página.'),redCache);}
 
 // ---------- tienda, cliente, obras y referencias de proveedor (datos de LN) ----------
@@ -1159,7 +1162,7 @@ const pc0=x=>x==null?'—':pct(x);
 const eur0=n=>n?Math.round(n).toLocaleString('es-ES',{useGrouping:'always'})+' €':'—';
 function verDir(){revisarCaducadas();cabDer('');mostrar('p-dir');const sup=null;$('#cabSub').textContent=ME.dir.sub;
  pintarFiltros($('#filtrosD'),sup?['secc','tipo']:['reg','secc','tipo'],verDir);
- $('#avReg').innerHTML=YO.rol==='supervision'?`<div class="aviso az">Ves las solicitudes de <b>${esc(YO.regiones.map(r=>REG_TXT[r]||r).join(', ')||'—')}</b> y las tuyas.</div>`:'';
+ $('#avReg').innerHTML=YO.rol==='supervision'?`<div class="aviso az">Ves las solicitudes de <b>${esc(zonaTxt()||'—')}</b> y las tuyas.</div>`:'';
  const L=filtradas(sup?['secc','tipo']:['reg','secc','tipo']).filter(s=>!sup||esSuyo(sup,s)),cot=L.filter(s=>CERR.includes(s.estado)),C=cuenta(L);
  const pl=cot.filter(fResp),enP=pl.filter(s=>labEntre(s.f,fResp(s))<=5).length;
  $('#kpisD').innerHTML=kpi(L.length,'Solicitudes','Número de solicitudes con los filtros aplicados.')+kpi(L.filter(fuera).length,'Fuera de plazo','Sin cotizar y con más de 5 días laborables desde el envío.')
@@ -1247,7 +1250,10 @@ window.FB = {
     else{
       Q.push(query(C, where('solEmail','==',p.email)));
       if(p.rol === 'tienda' && p.tienda) Q.push(query(C, where('tienda','==',p.tienda)));
-      if(p.rol === 'supervision' && p.regiones.length) Q.push(query(C, where('region','in',p.regiones.slice(0,10))));
+      // Supervisión: una consulta por equipo (y por región, si la tiene): así las reglas pueden comprobarla
+      if(p.rol === 'supervision') p.cats.forEach(k => p.regiones.length
+        ? p.regiones.forEach(r => Q.push(query(C, where('cat','==',k), where('region','==',r))))
+        : Q.push(query(C, where('cat','==',k))));
     }
     // includeMetadataChanges: avisa también cuando se pasa de datos del servidor a la copia del dispositivo (sin cobertura) y al revés
     const copia = [];
@@ -1260,10 +1266,13 @@ window.FB = {
     return runTransaction(db, async tx => {
       const cref = doc(db,'contadores','cotizaciones'), c = await tx.get(cref);
       if(!c.exists()) throw new Error('falta el contador de solicitudes. Avisa a Rossy Cuenca.');
+      // Equipo de quien pide: sale de su ficha de comercial, no de la pantalla (las reglas comprueban que coincide)
+      let cat = pub.solRol === 'tienda' ? 'TIENDA' : '';
+      if(!cat && pub.plt){ const f = await tx.get(doc(db,'comerciales',pub.plt)); cat = (f.exists() && f.data().categoria) || ''; }
       const n = (c.data().n || 0) + 1, id = 'COT-' + String(n).padStart(4,'0');
-      tx.set(doc(db,'cotizaciones',id), {...pub, num: n});
+      tx.set(doc(db,'cotizaciones',id), {...pub, ...(cat ? {cat} : {}), num: n});
       tx.update(cref, {n, ultimo: id});
-      return {id, num: n};
+      return {id, num: n, cat};
     });
   },
   // Guardar = leer lo que hay y escribir en la misma operación. Sin cobertura falla (no se queda en una cola que luego pise lo de otros)
@@ -1299,7 +1308,7 @@ async function iniciar(user){
     window.MSG_LOGIN = 'Tu usuario no tiene acceso a Cotizaciones. Contacta con Rossy Cuenca (rossy.cuenca@bigmat.biz).';
     await signOut(auth); return;
   }
-  window.arrancar({email, nombre: p.nombre || email, rol: p.rol, plt: p.plt || '', cot: p.cot || {}});
+  window.arrancar({email, nombre: p.nombre || email, rol: p.rol, plt: p.plt || '', cot: p.cot || {}, categorias: p.categorias || []});
 }
 window.FB.reintentar = () => { document.getElementById('pCarga').innerHTML = 'Cargando…'; iniciar(auth.currentUser); };
 onAuthStateChanged(auth, iniciar);
