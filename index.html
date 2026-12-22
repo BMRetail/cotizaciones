@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cotizaciones">
 <title>Cotizaciones a Compras</title>
 <style>
 :root{--az:#003880;--az2:#2B5BA8;--azc:#E8EEF8;--azp:#F0F4FB;--rojo:#E0001B;--rojoc:#fdecee;--gris:#646568;--verde:#1a7a3a;--verdec:#e6f4ea;--amb:#9a5b00;--ambc:#fff4e0;--nar:#c25e00}
@@ -548,6 +551,11 @@ const UN_LN={};UNID.forEach(([t,c])=>UN_LN[c]=t);Object.assign(UN_LN,{ud:'ud',ut
 const unTxt=c=>UN_LN[String(c||'').toLowerCase()]||c||'';
 function avisoError(t){const b=$('#avisoErr');b.className='aviso amb';b.innerHTML=esc(t)+' <button class="x" onclick="this.parentNode.style.display=\'none\'">✕</button>';b.style.display='block';}
 function mostrarLogin(msg){$('#pCarga').style.display='none';$('#pLogin').style.display='block';$('#lgMsg').textContent=msg||'';}
+// Catálogo y clientes para buscar. Si falla por falta de red, se vuelve a pedir al recuperarla (redBien y probarRed)
+let CAT_OK=false,CAT_YENDO=false;
+function cargarCat(){if(CAT_OK||CAT_YENDO)return;CAT_YENDO=true;
+ FB.cargarCatalogo().then(C=>{const antes=CAT;CAT=C.arts.map(a=>({c:a[0],d:a[1],k:a[2]||'',u:unTxt(a[3]),p:'',r:'',e:'',sf:'',pv:null}));antes.forEach(alCAT);
+  const ya=new Set(CLI.map(c=>c.c));C.clis.forEach(c=>{if(!ya.has(c[0]))CLI.push({c:c[0],n:c[1],obras:null});});CAT_OK=true;}).catch(e=>console.error('catálogo',e)).finally(()=>{CAT_YENDO=false;});}
 async function arrancar(p){$('#pLogin').style.display='none';$('#pCarga').style.display='block';
  const c=p.cot||{};YO={email:p.email,nombre:p.nombre,rol:p.rol,plt:p.plt||'',tienda:c.tienda||'',regiones:c.regiones||[],secc:c.secc||[],coste:c.coste===true};
  ES_CMP=['compras','admin'].includes(YO.rol);VE_COSTE=ES_CMP||YO.coste;
@@ -565,7 +573,7 @@ async function arrancar(p){$('#pLogin').style.display='none';$('#pCarga').style.
   if(B.margen){const M=B.margen;SF_INFO={desde:M.desde,hasta:M.hasta,criterio:M.criterio||''};
    SUBF=Object.entries(M.sf||{}).filter(([k])=>!/^(98|99|#)/.test(k)&&k!=='None').sort((a,b)=>a[0].localeCompare(b[0]))
     .map(([k,x])=>({n:k+' · '+x.n,m:x.mgSug,k,fiable:x.fiable!==false,motivo:x.motivo||'',secc:x.secc}));}
- }catch(e){$('#pCarga').innerHTML=`<div class="aviso amb">No se han podido cargar los datos: ${esc(e.message||e)}</div>`;return;}
+ }catch(e){if(esRed(e)){sinRedInicio();return;}$('#pCarga').innerHTML=`<div class="aviso amb">No se han podido cargar los datos: ${esc(e.message||e)}</div>`;return;}
  F.reg=new Set(REGS);F.resp=new Set(PERS);cargaPend();
  const tN=YO.tienda?` · Tienda ${YO.tienda}`:'';
  ME.com={nom:YO.nombre,sub:YO.nombre+tN};ME.cmp={nom:YO.nombre,sub:YO.nombre+' · Compras'+(YO.secc.length?' · '+YO.secc.map(k=>SECC[k]).join(', '):'')};
@@ -574,8 +582,7 @@ async function arrancar(p){$('#pLogin').style.display='none';$('#pCarga').style.
  $('#verBar').style.display=VISTAS.length>1?'':'none';
  $('#sesNom').textContent=YO.nombre+' · '+YO.email;$('#sesBar').style.display='block';
  const nm=$('#notasMet');if(nm)nm.style.display=YO.email===SOLO_NOTAS?'':'none';   // notas y metodología: solo Rossy (21/12)
- FB.cargarCatalogo().then(C=>{CAT=C.arts.map(a=>({c:a[0],d:a[1],k:a[2]||'',u:unTxt(a[3]),p:'',r:'',e:'',sf:'',pv:null}));
-  const ya=new Set(CLI.map(c=>c.c));C.clis.forEach(c=>{if(!ya.has(c[0]))CLI.push({c:c[0],n:c[1],obras:null});});}).catch(e=>console.error('catálogo',e));
+ cargarCat();
  $('#pCarga').style.display='none';
  FB.escuchar({email:YO.email,rol:YO.rol,tienda:YO.tienda,regiones:YO.regiones,veCoste:VE_COSTE},recibirSol,recibirCoste,
   e=>avisoError('Se ha cortado la conexión con los datos: '+FB.errorTxt(e)+'. Recarga la página.'),redCache);}
@@ -633,11 +640,11 @@ const errRed=()=>Object.assign(new Error('sin conexión con el servidor'),{code:
 const limite=(p,ms)=>{let t;return Promise.race([p,new Promise((_,mal)=>{t=setTimeout(()=>mal(errRed()),ms);})]).finally(()=>clearTimeout(t));};
 const sinRed=()=>RED.fallo||(!!RED.cache&&Date.now()-RED.cache>4000);
 function redMal(){RED.fallo=true;pintarRed();}
-function redBien(){const v=RED.fallo||RED.cache;RED.fallo=false;RED.cache=0;pintarRed();if(v)guardar(true);}
+function redBien(){const v=RED.fallo||RED.cache;RED.fallo=false;RED.cache=0;pintarRed();if(v){guardar(true);cargarCat();}}
 // Lo dice Firestore: si lo que se ve sale de la copia del dispositivo (true) o del servidor (false)
 function redCache(deCopia){if(!deCopia)return redBien();RED.cache=RED.cache||Date.now();}
 async function probarRed(){if(RED.probando||!YO.email||!window.FB||!FB.probar)return;RED.probando=true;
- try{await limite(FB.probar(),10000);RED.fallo=false;RED.cache=0;pintarRed();guardar(true);}catch(e){if(esRed(e))redMal();}finally{RED.probando=false;}}
+ try{await limite(FB.probar(),10000);RED.fallo=false;RED.cache=0;pintarRed();guardar(true);cargarCat();}catch(e){if(esRed(e))redMal();}finally{RED.probando=false;}}
 window.addEventListener('offline',()=>{RED.cache=RED.cache||Date.now();});
 window.addEventListener('online',()=>setTimeout(probarRed,1000));
 setInterval(()=>{if(sinRed()||Object.values(PEND).some(p=>Date.now()-p.t>10000))probarRed();},15000);
@@ -1183,7 +1190,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.info');const p=
 import { initializeApp } from 'https://cdn.jsdelivr.net/npm/firebase@10.12.0/app/+esm';
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, getDocs,
   query, where, orderBy, startAt, endAt, limit, onSnapshot, runTransaction, getDocFromServer, getDocsFromServer, terminate, clearIndexedDbPersistence } from 'https://cdn.jsdelivr.net/npm/firebase@10.12.0/firestore/+esm';
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from 'https://cdn.jsdelivr.net/npm/firebase@10.12.0/auth/+esm';
+import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from 'https://cdn.jsdelivr.net/npm/firebase@10.12.0/auth/+esm';
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyCFlXktr5ekgUji_iJmS1g1p3-J99Ljtww",
   authDomain: "bigmat-pedidos-venta.firebaseapp.com",
@@ -1195,7 +1202,8 @@ const FIREBASE_CONFIG = {
 const app = initializeApp(FIREBASE_CONFIG);
 let db; try{ db = initializeFirestore(app, {localCache: persistentLocalCache({tabManager: persistentMultipleTabManager()})}); }
 catch(e){ console.error('caché local no disponible', e); db = getFirestore(app); }
-const auth = getAuth(app); auth.languageCode = 'es';
+// Como getAuth (misma sesión que el Rutero y Pedidos), pero sin las ventanas de Google: en el móvil esperaban a apis.google.com y con mala cobertura la app no arrancaba
+const auth = initializeAuth(app, {persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence]}); auth.languageCode = 'es';
 const ADMINS = ['rossy.cuenca@bigmat.biz','li.lin@bigmat.biz'];
 const ROLES = ['comercial','tienda','compras','supervision','direccion','admin'];
 const ERR = {'auth/invalid-credential':'Correo o contraseña incorrectos.','auth/wrong-password':'Correo o contraseña incorrectos.',
@@ -1216,6 +1224,7 @@ window.FB = {
     const [config, portes, provs, margen, tiendas] = await Promise.all([leer('configCot','secciones'), leer('codigosPortes','lista'),
       leer('proveedoresCot','lista'), veCoste ? leer('margenesNivel4','lista') : null, getDocs(collection(db,'tiendas'))]);
     const T = []; tiendas.forEach(d => T.push({id: d.id, ...d.data()}));
+    if(!T.length) throw Object.assign(new Error('sin conexión con el servidor'), {code: 'unavailable'});   // sin red y sin copia de las tiendas
     return {config, portes: portes ? portes.lista : [], provs: provs ? provs.lista : [], margen, tiendas: T};
   },
   // Catálogo y clientes con comercial: los mismos documentos y la misma caché del móvil que Pedidos (se descargan solo si cambia la versión)
@@ -1294,6 +1303,9 @@ async function iniciar(user){
 }
 window.FB.reintentar = () => { document.getElementById('pCarga').innerHTML = 'Cargando…'; iniciar(auth.currentUser); };
 onAuthStateChanged(auth, iniciar);
+// Copia de la app en el dispositivo para abrirla sin conexión (sw.js). Si falla, la app funciona igual con conexión
+if('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:')
+  navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).catch(e => console.warn('copia sin conexión', e));
 </script>
 </body>
 </html>
