@@ -129,6 +129,7 @@ details.notas summary{cursor:pointer;font-weight:700;color:var(--az)}
     <div class="der" id="cabDer"></div>
   </div>
   <div id="sesBar" style="display:none;font-size:12px;color:var(--gris);padding:4px 14px;text-align:right"><span id="sesNom"></span> · <a href="#" id="sesSalir" style="color:var(--az)">Cerrar sesión</a></div>
+  <div id="sinRed" class="aviso rojo" style="display:none;margin:8px 14px;position:sticky;top:64px;z-index:15"></div>
   <div id="avisoErr" class="aviso amb" style="display:none;margin:8px 14px"></div>
   <div id="pCarga" class="sec"><div class="vacio">Cargando…</div></div>
   <div id="pLogin" class="sec" style="display:none;max-width:440px;margin:0 auto">
@@ -141,7 +142,7 @@ details.notas summary{cursor:pointer;font-weight:700;color:var(--az)}
   </div>
 
   <!-- ===================== COMERCIAL / TIENDA ===================== -->
-  <div class="pant" id="p-inicio"><div id="avEnv"></div>
+  <div class="pant" id="p-inicio"><div id="avEnv"></div><div id="avBorr"></div>
     <div class="sec">
       <button class="opc roja" onclick="nuevaSolicitud()"><span class="ico">＋</span><span><b>Nueva solicitud de cotización</b><small>Precio de un artículo, artículo nuevo o consulta genérica</small></span></button>
     </div>
@@ -454,23 +455,38 @@ const HECHO={};
 const huella=s=>{const {pub,cost}=aDoc(s);return {pub:est(pub),cost:est(cost.lin)};};
 function sucia(s){const h=s&&HECHO[s.id];if(!h)return false;const x=huella(s);return x.pub!==h.pub||(ES_CMP&&x.cost!==h.cost);}
 let COLA=Promise.resolve();
-function guardar(){COLA=COLA.then(sincronizar).catch(e=>avisoError('No se ha podido guardar: '+FB.errorTxt(e)));}
-async function sincronizar(){hoy=new Date();
- for(const s of SOL){const b=BASE[s.id],h=HECHO[s.id];if(!b||!h)continue;const {pub,cost}=aDoc(s);
+function guardar(forzar){if(typeof guardarBorr==='function')guardarBorr();anotaPend();COLA=COLA.then(()=>sincronizar(forzar===true)).catch(e=>avisoError('No se ha podido guardar: '+FB.errorTxt(e)));}
+// Cada guardado lee antes lo que hay en el servidor y mezcla: lo escrito sin cobertura no pisa lo que otra persona haya guardado después (22/12)
+async function sincronizar(forzar){hoy=new Date();if(RED.fallo&&!forzar)return;       // sin conexión: lo reintenta probarRed cada 15 s
+ const dif=(P,d)=>Object.keys(P).filter(k=>!['act','actSol'].includes(k)&&est(P[k])!==est(d[k]));
+ for(const s of [...SOL]){const id=s.id,b=BASE[id],h=HECHO[id];if(!b||!h||!SOL.includes(s))continue;const {pub,cost}=aDoc(s);
   const hp=est(pub)!==h.pub,hc=ES_CMP&&est(cost.lin)!==h.cost;if(!hp&&!hc)continue;
-  let campos=hp?Object.keys(pub).filter(k=>est(pub[k])!==est(b[k])):[],fuera=false;
-  if(!ES_CMP){const ok=esMiaL(s)?campos.filter(k=>CLAVES_SOL.includes(k)):[];
-   const malE=ok.includes('estado')&&!(ORIG_SOL.includes(b.estado)&&DEST_SOL.includes(pub.estado));
-   const okE=malE?ok.filter(k=>!['estado','hist','res'].includes(k)):ok;
-   fuera=okE.length<campos.length;campos=okE;
-   if(fuera)avisoError(`${s.id}: ese cambio no está permitido en una solicitud ${b.estado.toLowerCase()}. Se muestra la última versión guardada.`);}
-  const ahora=new Date().toISOString();
-  if(campos.length){const upd={};campos.forEach(k=>upd[k]=pub[k]);upd.act=ahora;if(ES_CMP&&campos.some(k=>k!=='vistoSol'))upd.actSol=ahora;
-   try{await FB.actualizar(s.id,upd);Object.assign(b,limpio(upd));s.act=ahora;if(upd.actSol)s.actSol=ahora;}
-   catch(e){avisoError(`No se ha podido guardar ${s.id}: ${FB.errorTxt(e)}. Se muestra la última versión guardada.`);reponer(s.id);continue;}}
-  if(hc){try{const d={lin:cost.lin,por:YO.email,f:ahora};await FB.ponerCoste(s.id,d);BASEC[s.id]={lin:limpio(cost.lin)};COSTE[s.id]=limpio(d);}
-   catch(e){avisoError(`No se ha podido guardar el precio de compra de ${s.id}: ${FB.errorTxt(e)}`);}}
-  if(fuera)reponer(s.id);else HECHO[s.id]=huella(s);}}
+  let malC=false,fuera=null,corte=false;
+  const elige=(K,P,d)=>{fuera=null;if(ES_CMP)return K;const ok=esMiaL(s)?K.filter(k=>CLAVES_SOL.includes(k)):[];
+   const malE=ok.includes('estado')&&!(ORIG_SOL.includes(d.estado)&&DEST_SOL.includes(P.estado)),r=malE?ok.filter(k=>!['estado','hist','res'].includes(k)):ok;
+   if(r.length<K.length)fuera=d.estado||'—';return r;};
+  if(hp&&dif(pub,b).length){let upd=null,leido=b,otra=false,vivo=true;
+   if(elige(dif(pub,b),pub,b).length){
+    try{await limite(FB.actualizar(id,d=>{if(!vivo)throw errRed();leido=d;otra=est(d)!==est(b);const P=otra?mezclaDoc(b,pub,d):pub,K=elige(dif(P,d),P,d);
+      if(!K.length)return upd=null;upd={};K.forEach(k=>upd[k]=P[k]);upd.act=new Date().toISOString();if(ES_CMP&&K.some(k=>k!=='vistoSol'))upd.actSol=upd.act;return upd=limpio(upd);}),20000);}
+    catch(e){vivo=false;if(esRed(e)){redMal();break;}
+     avisoError(`No se ha podido guardar ${id}: ${FB.errorTxt(e)}. Se muestra la última versión guardada.`);reponer(id);finPend(id);continue;}
+    if(RED.fallo)redBien();}
+   const M={...limpio(leido),...(upd||{})};
+   if(fuera!=null){avisoError(`${id}: ese cambio no está permitido en una solicitud ${fuera.toLowerCase()}. Se muestra la última versión guardada.`);BASE[id]=M;reponer(id);delete PEND[id];guardaPend();repintar();continue;}
+   if(BASE[id]===b){       // si no, el servidor ya ha avisado del cambio y recibirSol lo ha recogido
+    if(!otra){if(upd){Object.assign(b,limpio(upd));s.act=pub.act=upd.act;if(upd.actSol)s.actSol=pub.actSol=upd.actSol;}HECHO[id]={pub:est(pub),cost:h.cost};}
+    else{HECHO[id]={pub:est(pub),cost:h.cost};recibirSol([{id,tipo:'modified',data:M}]);}}}
+  else if(hp&&BASE[id]===b)HECHO[id]={pub:est(pub),cost:h.cost};
+  if(hc){const bc=(BASEC[id]||{}).lin||{};let otraC=false,dat=null;const clave=x=>est([x&&x.pc,x&&x.motivo,x&&x.mgFijo]);
+   try{await limite(FB.ponerCoste(id,srv=>{const r=(srv&&srv.lin)||{};otraC=est(r)!==est(bc);const lin={...limpio(r)};
+      Object.keys(cost.lin).forEach(k=>{if(!otraC||!r[k]||clave(cost.lin[k])!==clave(bc[k]))lin[k]=limpio(cost.lin[k]);});if(!otraC)Object.keys(lin).forEach(k=>{if(!(k in cost.lin))delete lin[k];});
+      return dat={lin,por:YO.email,f:new Date().toISOString()};}),20000);
+    HECHO[id]={pub:HECHO[id].pub,cost:est(cost.lin)};
+    if(otraC)recibirCoste([{id,data:dat}]);else{BASEC[id]={lin:limpio(cost.lin)};COSTE[id]=limpio(dat);}}
+   catch(e){malC=true;if(esRed(e))corte=true;else avisoError(`No se ha podido guardar el precio de compra de ${id}: ${FB.errorTxt(e)}`);}}
+  // Se da por guardado lo que se ha escrito, no lo que haya ahora: lo tecleado mientras se guardaba sigue pendiente (revisión 22/12)
+  finPend(id);if(corte){redMal();break;}}}
 function reponer(id){const i=SOL.findIndex(x=>x.id===id);if(i>=0&&BASE[id]){SOL[i]=deDoc(id,BASE[id],COSTE[id]);HECHO[id]=huella(SOL[i]);}}
 // Alta: el número sale del contador en la misma operación (transacción)
 async function crearSol(s){s.act=new Date().toISOString();const {pub}=aDoc(s);delete pub.num;   // act al crear: la VM busca los avisos por act
@@ -478,16 +494,45 @@ async function crearSol(s){s.act=new Date().toISOString();const {pub}=aDoc(s);de
  const loc=SOL.find(x=>x.id===r.id);if(!loc)SOL.push(s);HECHO[r.id]=huella(loc||s);return r.id;}
 
 // ---------- lectura en vivo: lo que llega de fuera sustituye a la copia local, salvo que esta pantalla tenga cambios sin guardar ----------
-function recibirSol(lista){let toca=false;
+// Si la pantalla está a medio editar, lo que llega se MEZCLA con lo escrito: cada dato se queda con el cambio de quien lo tocó (revisión 22/12:
+// antes, al guardar, la copia antigua de la pantalla borraba los mensajes o artículos que otra persona hubiera guardado entretanto).
+// Se cambia el mismo objeto, sin crear otro: los campos de la pantalla abierta siguen apuntando a él.
+const CAMPOS_S={solNombre:['sol'],cli:['cli','cliCod','cliNuevo'],obra:['obra','obraCod','dir']};
+const pon=(o,k,v)=>{if(v===undefined)delete o[k];else o[k]=v;};
+const nuevosDe=(L,H,R)=>{const h=(H||[]).map(est),y=(R||[]).map(est);return [...(R||[]),...(L||[]).filter(x=>!h.includes(est(x))&&!y.includes(est(x)))];};
+function fundir(loc,antes,data){const id=loc.id,H=aDoc(deDoc(id,antes,COSTE[id])).pub,L=aDoc(loc).pub,rs=deDoc(id,data,COSTE[id]),R=aDoc(rs).pub,mio=k=>est(L[k])!==est(H[k]);
+ Object.keys(R).filter(k=>!['lin','tte','res','msgs','hist','ders'].includes(k)&&!mio(k)).forEach(k=>(CAMPOS_S[k]||[k]).forEach(x=>pon(loc,x,rs[x])));
+ ['msgs','hist','ders'].forEach(k=>{const hs=deDoc(id,antes,null)[k];loc[k]=nuevosDe(loc[k],hs,rs[k]);});
+ if(loc.lin.length!==rs.lin.length)loc.lin=rs.lin;
+ else loc.lin.forEach((l,i)=>{const h=H.lin[i]||{},a=L.lin[i],b=R.lin[i],otro=!!b.ok&&!a.ok;       // otro: ese artículo ya lo ha contestado otra persona
+  new Set([...Object.keys(h),...Object.keys(a),...Object.keys(b)]).forEach(k=>{if(est(a[k])===est(h[k])||(k==='r'&&otro))if(est(a[k])!==est(b[k]))pon(l,k,rs.lin[i][k]);});
+  if(est(L.res[i])===est(H.res[i]))['res','ln','lnNo'].forEach(k=>pon(l,k,rs.lin[i][k]));});
+ const T=x=>Object.fromEntries((x.tte||[]).map(y=>[y.p,y])),th=T(H),tl=T(L);loc.tte=loc.tte||{};
+ new Set([...Object.keys(th),...Object.keys(tl),...Object.keys(rs.tte)]).forEach(k=>{if(est(tl[k])===est(th[k]))pon(loc.tte,k,rs.tte[k]);});
+ const D=aDoc(loc).pub;return Object.keys(D).filter(k=>est(D[k])!==est(L[k]));}      // lo que ha cambiado en esta pantalla por lo que ha llegado
+// Pantalla abierta a medio escribir: si solo hay mensajes, se repinta el hilo (no se pierde el foco); si hay más, toda la ficha con lo ya escrito
+function avisaMezcla(s,C){const V=C.filter(k=>!['act','actSol','vistoSol','hist'].includes(k)),pant=document.querySelector('.pant.on'),mia=pant&&['p-det','p-resp'].includes(pant.id)&&ABIERTA===s.id;
+ if(!V.length)return false;if(!mia)return true;const t=(pant.querySelector('#mTxt')||{}).value||'';
+ if(V.every(k=>k==='msgs')){const c=pant.querySelector('#mTxt')?.closest('.sec');if(c)c.innerHTML=hiloHtml(s,pant.id==='p-det'?ME.com.nom:ME.cmp.nom);}else repintar();
+ const m=pant.querySelector('#mTxt');if(m)m.value=t;
+ avisoError(V.includes('msgs')?`${s.id}: ha llegado un mensaje nuevo mientras escribías. Léelo en «Mensajes» antes de enviar.`:`${s.id}: otra persona la ha cambiado mientras escribías. Lo que has escrito sigue ahí: revísalo antes de enviar.`);return false;}
+function recibirSol(lista){let toca=false;const mezcladas=[];
  lista.forEach(({id,tipo,data})=>{if(tipo==='removed')return;const i=SOL.findIndex(x=>x.id===id),loc=i>=0?SOL[i]:null;
-  const igual=BASE[id]&&est(BASE[id])===est(data);BASE[id]=limpio(data);
-  if(loc&&(igual||sucia(loc)))return;
-  const s=deDoc(id,data,COSTE[id]);if(i>=0)SOL[i]=s;else SOL.push(s);HECHO[id]=huella(s);toca=true;});
- if(PRIMERA){PRIMERA=false;setRol(VISTAS[0]);return;}if(toca)repintar();}
+  const antes=BASE[id],igual=antes&&est(antes)===est(data);BASE[id]=limpio(data);
+  if(loc&&igual)return;
+  if(loc&&antes&&sucia(loc)){const C=fundir(loc,antes,data),c=HECHO[id].cost;HECHO[id]={pub:huella(deDoc(id,data,COSTE[id])).pub,cost:c};mezcladas.push([loc,C]);return;}
+  let s=deDoc(id,data,COSTE[id]);HECHO[id]=huella(s);const p=!loc&&PEND[id];      // p: quedó algo sin enviar al cerrar la app
+  if(p&&p.rec&&p.L){const M=mezclaDoc(p.H,p.L,data);if(est(M)!==est(data))s=deDoc(id,M,null);else{delete PEND[id];guardaPend();}}
+  if(i>=0)SOL[i]=s;else SOL.push(s);toca=true;});
+ if(PRIMERA){PRIMERA=false;setRol(VISTAS[0]);return;}
+ mezcladas.forEach(([s,C])=>{if(avisaMezcla(s,C))toca=true;});if(toca)repintar();}
 function recibirCoste(lista){let toca=false;
  lista.forEach(({id,data})=>{const i=SOL.findIndex(x=>x.id===id),loc=i>=0?SOL[i]:null;
-  const igual=COSTE[id]&&est(COSTE[id].lin||{})===est(data.lin||{});COSTE[id]=limpio(data);BASEC[id]={lin:limpio(data.lin||{})};
-  if(!loc||!BASE[id]||igual||sucia(loc))return;
+  const igual=COSTE[id]&&est(COSTE[id].lin||{})===est(data.lin||{}),ant=(COSTE[id]||{}).lin||{};COSTE[id]=limpio(data);BASEC[id]={lin:limpio(data.lin||{})};
+  if(!loc||!BASE[id]||igual)return;
+  // A medio editar: se coge el coste de los artículos que esta pantalla no ha tocado (los contesta otra persona de Compras)
+  if(sucia(loc)){const c=aDoc(loc).cost.lin;loc.lin.forEach((l,k)=>{const x=(data.lin||{})[k],h=ant[k];if(!l.r||!x||!c[k])return;const mio=c[k].pc!==(h?h.pc??null:null)||c[k].motivo!==(h?h.motivo||'':'');
+    if(!mio){l.r.pc=x.pc;l.r.motivo=x.motivo||'';if(x.mgFijo!=null)l.r.mg=x.mgFijo;}});HECHO[id]={pub:HECHO[id].pub,cost:est(data.lin||{})};return;}
   SOL[i]=deDoc(id,BASE[id],data);HECHO[id]=huella(SOL[i]);toca=true;});
  if(toca&&!PRIMERA)repintar();}
 function repintar(){const p=(document.querySelector('.pant.on')||{}).id;
@@ -501,7 +546,7 @@ const REG_TXT={MADRID:'Madrid',BARCELONA:'Barcelona',CASTILLA_Y_LEON:'Castilla y
 let TIENDAS=[],REFS={},CARGA_REFS={};
 const UN_LN={};UNID.forEach(([t,c])=>UN_LN[c]=t);Object.assign(UN_LN,{ud:'ud',ut:'ud',pz:'pieza',cx:'caja',sc:'saco',pl:'palet',tm:'tonelada',m:'m',l:'litro',lt:'litro'});
 const unTxt=c=>UN_LN[String(c||'').toLowerCase()]||c||'';
-function avisoError(t){const b=$('#avisoErr');b.innerHTML=esc(t)+' <button class="x" onclick="this.parentNode.style.display=\'none\'">✕</button>';b.style.display='block';}
+function avisoError(t){const b=$('#avisoErr');b.className='aviso amb';b.innerHTML=esc(t)+' <button class="x" onclick="this.parentNode.style.display=\'none\'">✕</button>';b.style.display='block';}
 function mostrarLogin(msg){$('#pCarga').style.display='none';$('#pLogin').style.display='block';$('#lgMsg').textContent=msg||'';}
 async function arrancar(p){$('#pLogin').style.display='none';$('#pCarga').style.display='block';
  const c=p.cot||{};YO={email:p.email,nombre:p.nombre,rol:p.rol,plt:p.plt||'',tienda:c.tienda||'',regiones:c.regiones||[],secc:c.secc||[],coste:c.coste===true};
@@ -521,7 +566,7 @@ async function arrancar(p){$('#pLogin').style.display='none';$('#pCarga').style.
    SUBF=Object.entries(M.sf||{}).filter(([k])=>!/^(98|99|#)/.test(k)&&k!=='None').sort((a,b)=>a[0].localeCompare(b[0]))
     .map(([k,x])=>({n:k+' · '+x.n,m:x.mgSug,k,fiable:x.fiable!==false,motivo:x.motivo||'',secc:x.secc}));}
  }catch(e){$('#pCarga').innerHTML=`<div class="aviso amb">No se han podido cargar los datos: ${esc(e.message||e)}</div>`;return;}
- F.reg=new Set(REGS);F.resp=new Set(PERS);
+ F.reg=new Set(REGS);F.resp=new Set(PERS);cargaPend();
  const tN=YO.tienda?` · Tienda ${YO.tienda}`:'';
  ME.com={nom:YO.nombre,sub:YO.nombre+tN};ME.cmp={nom:YO.nombre,sub:YO.nombre+' · Compras'+(YO.secc.length?' · '+YO.secc.map(k=>SECC[k]).join(', '):'')};
  ME.dir={nom:YO.nombre,sub:YO.nombre+(YO.rol==='supervision'?' · Supervisión'+(YO.regiones.length?' · '+YO.regiones.map(r=>REG_TXT[r]||r).join(', '):''):' · Dirección')+(VE_COSTE?' · ve el precio de compra':'')};
@@ -533,7 +578,7 @@ async function arrancar(p){$('#pLogin').style.display='none';$('#pCarga').style.
   const ya=new Set(CLI.map(c=>c.c));C.clis.forEach(c=>{if(!ya.has(c[0]))CLI.push({c:c[0],n:c[1],obras:null});});}).catch(e=>console.error('catálogo',e));
  $('#pCarga').style.display='none';
  FB.escuchar({email:YO.email,rol:YO.rol,tienda:YO.tienda,regiones:YO.regiones,veCoste:VE_COSTE},recibirSol,recibirCoste,
-  e=>avisoError('Se ha cortado la conexión con los datos: '+FB.errorTxt(e)+'. Recarga la página.'));}
+  e=>avisoError('Se ha cortado la conexión con los datos: '+FB.errorTxt(e)+'. Recarga la página.'),redCache);}
 
 // ---------- tienda, cliente, obras y referencias de proveedor (datos de LN) ----------
 function pintarTiendaSel(){const sel=$('#fTienda'),esT=YO.rol==='tienda';$('#bQuien').style.display=esT?'':'none';
@@ -580,6 +625,102 @@ function refsDe(nombre){const p=PROV.find(x=>x.n===nombre);if(!p)return null;if(
 function refrescarHints(){(N&&N.lin||[]).forEach((l,i)=>{const h=$('#href'+i);if(h)h.innerHTML=hintRef(l,i);const e=$('#hean'+i);if(e)e.innerHTML=hintEan(l,i);});}
 const alCAT=a=>{if(a&&!CAT.some(x=>x.c===a.c))CAT.push(a);return a;};
 
+// ---------- sin conexión (Rossy, 22/12/2026): aviso fijo, cambios pendientes que no se pierden y borrador de la solicitud ----------
+const RED={fallo:false,cache:0,probando:false};
+const PEND={};                                   // id -> {t, L: lo escrito aquí, H: lo que había al escribirlo, rec: recuperado de otra sesión}
+const esRed=e=>['unavailable','deadline-exceeded'].includes(e&&e.code)||/offline|network/i.test(String(e&&e.message||''));
+const errRed=()=>Object.assign(new Error('sin conexión con el servidor'),{code:'unavailable'});
+const limite=(p,ms)=>{let t;return Promise.race([p,new Promise((_,mal)=>{t=setTimeout(()=>mal(errRed()),ms);})]).finally(()=>clearTimeout(t));};
+const sinRed=()=>RED.fallo||(!!RED.cache&&Date.now()-RED.cache>4000);
+function redMal(){RED.fallo=true;pintarRed();}
+function redBien(){const v=RED.fallo||RED.cache;RED.fallo=false;RED.cache=0;pintarRed();if(v)guardar(true);}
+// Lo dice Firestore: si lo que se ve sale de la copia del dispositivo (true) o del servidor (false)
+function redCache(deCopia){if(!deCopia)return redBien();RED.cache=RED.cache||Date.now();}
+async function probarRed(){if(RED.probando||!YO.email||!window.FB||!FB.probar)return;RED.probando=true;
+ try{await limite(FB.probar(),10000);RED.fallo=false;RED.cache=0;pintarRed();guardar(true);}catch(e){if(esRed(e))redMal();}finally{RED.probando=false;}}
+window.addEventListener('offline',()=>{RED.cache=RED.cache||Date.now();});
+window.addEventListener('online',()=>setTimeout(probarRed,1000));
+setInterval(()=>{if(sinRed()||Object.values(PEND).some(p=>Date.now()-p.t>10000))probarRed();},15000);
+setInterval(()=>pintarRed(),1000);
+
+const kPend=()=>'cot_pend_'+YO.email,kBorr=()=>'cot_borr_'+YO.email;
+const MES=30*864e5;
+function leeLocal(k){try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}}
+function ponLocal(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}catch(e){console.error('copia en el dispositivo',e);}}
+// Pendiente = mensaje, resultado o cambio de estado que todavía no está en el servidor (no cuenta lo que se está tecleando)
+function pendDe(s){const b=BASE[s.id];if(!b||!HECHO[s.id])return false;const p=aDoc(s).pub;
+ return est(p.msgs)!==est(b.msgs||[])||p.estado!==b.estado||est(p.res)!==est(b.res||{})||est(p.hist)!==est(b.hist||[]);}
+function anotaPend(){let hay=false;SOL.forEach(s=>{if(pendDe(s)){hay=true;const p=PEND[s.id]=PEND[s.id]||{t:Date.now()};if(!ES_CMP){p.L=aDoc(s).pub;p.H=limpio(BASE[s.id]);}}
+  else if(PEND[s.id]&&BASE[s.id]){hay=true;delete PEND[s.id];}});
+ if(hay)guardaPend();}
+// Solo quien pide: la copia de Compras llevaría el precio de compra, que no se deja en el dispositivo
+function guardaPend(){if(ES_CMP||!YO.email)return;const o={};Object.entries(PEND).forEach(([id,p])=>{if(p.L)o[id]={t:p.t,L:p.L,H:p.H};});ponLocal(kPend(),Object.keys(o).length?o:null);}
+function cargaPend(){if(ES_CMP)return;Object.entries(leeLocal(kPend())||{}).forEach(([id,p])=>{if(p&&p.L&&p.H&&Date.now()-p.t<MES)PEND[id]={...p,rec:true};});}
+// Enviado: se quita de pendientes; si llevaba un rato, se dice
+function finPend(id){const p=PEND[id],s=SOL.find(x=>x.id===id);if(!p||(s&&pendDe(s)))return;delete PEND[id];guardaPend();pintarRed();
+ if(p.rec||Date.now()-p.t>6000)avisoOk(`${id}: lo que estaba pendiente ya se ha enviado.`);}
+function avisoOk(t){const b=$('#avisoErr');avisoError(t);b.className='aviso verde';clearTimeout(avisoOk.t);avisoOk.t=setTimeout(()=>{if(b.className==='aviso verde')b.style.display='none';},15000);}
+// Tres versiones (H: la de partida, L: la de esta pantalla, R: la del servidor): cada dato se queda con el cambio de quien lo tocó
+function mezclaDoc(H,L,R){const o=limpio(R),mio=(a,h)=>est(a)!==est(h),val=v=>v===undefined?undefined:limpio(v),claves=(...X)=>new Set(X.flatMap(x=>Object.keys(x||{})));
+ Object.keys(L).forEach(k=>{if(!['lin','tte','res','msgs','hist','ders','act','actSol'].includes(k)&&mio(L[k],H[k]))o[k]=val(L[k]);});
+ ['msgs','hist','ders'].forEach(k=>{o[k]=limpio(nuevosDe(L[k],H[k],R[k]));});
+ if((L.lin||[]).length===(o.lin||[]).length)o.lin.forEach((x,i)=>{const a=L.lin[i]||{},h=(H.lin||[])[i]||{},otro=!!x.ok&&!a.ok;
+  claves(a,h).forEach(k=>{if(mio(a[k],h[k])&&!(k==='r'&&otro))pon(x,k,val(a[k]));});});
+ o.res=o.res||{};claves(L.res,H.res).forEach(k=>{if(mio((L.res||{})[k],(H.res||{})[k]))pon(o.res,k,val((L.res||{})[k]));});
+ const T=X=>Object.fromEntries((X||[]).map(t=>[t.p,t])),tl=T(L.tte),th=T(H.tte),tr=T(o.tte);claves(tl,th).forEach(k=>{if(mio(tl[k],th[k]))pon(tr,k,val(tl[k]));});o.tte=Object.values(tr);
+ return o;}
+
+const tagPend=(id,m)=>`<span class="chip a pend" data-p="${esc(id)}" data-m="${m??''}" style="display:none">⏳ Pendiente de enviar</span>`;
+function pintarRed(){const b=$('#sinRed');if(!b)return;const ids=Object.keys(PEND).filter(i=>SOL.some(s=>s.id===i)),n=ids.length,mal=sinRed()&&!!YO.email;
+ document.querySelectorAll('.pend').forEach(el=>{const p=PEND[el.dataset.p],s=p&&SOL.find(x=>x.id===el.dataset.p);let v=!!s&&(mal||p.rec||Date.now()-p.t>2500);
+  if(v&&el.dataset.m!==''){const m=aDoc(s).pub.msgs[+el.dataset.m];v=!!m&&!(BASE[s.id].msgs||[]).some(x=>est(x)===est(m));}
+  el.style.display=v?'':'none';});
+ const pide=VISTAS.includes('com'),cuales=n>3?n+' solicitudes':ids.join(', ');
+ const t=!mal?'':'📡 <b style="color:inherit">Sin conexión.</b> '+(ES_CMP?(n?`Sin guardar todavía: ${esc(cuales)}. <b style="color:inherit">No cierres la app</b>: se guardará solo al volver la conexión.`:'Lo que hagas no se guarda hasta que vuelva la conexión. No cierres la app.')
+  :!pide?'Lo que ves puede no estar al día.'
+  :n?`Pendiente de enviar: ${esc(cuales)}. Queda guardado en este dispositivo y sale solo cuando la app esté abierta y haya conexión.`
+  :'Puedes seguir escribiendo: la solicitud queda como borrador en este dispositivo. Pulsa «Enviar a Compras» cuando vuelva la conexión.');
+ if(b.dataset.t!==t){b.dataset.t=t;b.innerHTML=t;}b.style.display=mal?'block':'none';}
+// Compras: los cambios pendientes solo están en esta pantalla
+window.addEventListener('beforeunload',e=>{if(ES_CMP&&Object.keys(PEND).length){e.preventDefault();e.returnValue='';}});
+
+// ---------- borrador de la solicitud nueva ----------
+const CAMPOS_B=['fTienda','fCli','fFecha','fEnt','fObra','fDir','fCam','fCom','fVend','fCorreo'];
+function guardarBorr(){const p=$('#p-nueva');if(!p||!p.classList.contains('on')||!YO.email||!N||!N.tipo||N.enviada)return;
+ const c={};CAMPOS_B.forEach(k=>{const e=$('#'+k);if(e)c[k]=e.value;});
+ ponLocal(kBorr(),{t:Date.now(),paso:[1,2,3,4].find(i=>$('#paso'+i).style.display==='block')||1,tipo:N.tipo,secc:N.secc,lin:N.lin,intentos:N.intentos||[],c,grua:$('#fGrua').checked,
+  cli:CLISEL?{c:CLISEL.c,n:CLISEL.n,nuevo:!!CLISEL.nuevo}:null,obra:OBRASEL||null});}
+let T_BORR=null;const prontoBorr=()=>{clearTimeout(T_BORR);T_BORR=setTimeout(guardarBorr,300);};
+['input','change','click'].forEach(ev=>$('#p-nueva').addEventListener(ev,prontoBorr));
+window.addEventListener('pagehide',guardarBorr);document.addEventListener('visibilitychange',()=>{if(document.hidden)guardarBorr();});
+function leerBorr(){if(!YO.email||!VISTAS.includes('com'))return null;const B=leeLocal(kBorr());if(!B||!B.tipo)return null;if(Date.now()-B.t>MES){ponLocal(kBorr(),null);return null;}return B;}
+function borrarBorr(){clearTimeout(T_BORR);ponLocal(kBorr(),null);pintarBorr();}
+function pintarBorr(){const h=$('#avBorr');if(!h)return;const B=leerBorr();if(!B){h.innerHTML='';return;}
+ const que=[TIPO[B.tipo],B.secc&&SECC[B.secc],B.cli&&B.cli.n,(B.lin||[]).filter(l=>l.desc).length&&(B.lin.filter(l=>l.desc).length+' artículo(s)')].filter(Boolean).map(esc).join(' · ');
+ h.innerHTML=`<div class="sec"><div class="aviso amb">📝 <b style="color:inherit">${(B.intentos||[]).length?'Tienes una solicitud sin enviar':'Tienes una solicitud a medias'}</b> (${fmtF(new Date(B.t).toISOString())}): ${que}.
+  <div class="fila" style="margin-top:8px"><button class="btn prim peq" onclick="seguirBorr()">Continuar</button><button class="btn peq" onclick="descartarBorr()">Descartar</button></div></div></div>`;}
+function descartarBorr(){if(confirm('¿Descartar la solicitud a medias? No se puede recuperar.'))borrarBorr();}
+function seguirBorr(){const B=leerBorr();if(!B)return;nuevaSolicitud(true);const c=B.c||{},v=k=>{const e=$('#'+k);if(e&&c[k]!=null)e.value=c[k];};
+ N={tipo:B.tipo,secc:B.secc,lin:B.lin||[],intentos:B.intentos||[]};
+ ['fTienda','fCli','fFecha','fEnt','fCom','fVend','fCorreo'].forEach(v);$('#fEnt').onchange();['fObra','fDir','fCam'].forEach(v);$('#fGrua').checked=!!B.grua;
+ if(B.cli){CLISEL=B.cli.nuevo?{c:'',n:B.cli.n,obras:[],nuevo:true}:CLI.find(x=>x.c===B.cli.c);if(!CLISEL){CLISEL={c:B.cli.c,n:B.cli.n,obras:null};CLI.push(CLISEL);}if(!CLISEL.obras)CLISEL.obras=[];if(!CLISEL.nuevo)cargarObras(CLISEL);}
+ OBRASEL=B.obra;pintarHintCli();pintarHintObra();
+ document.querySelectorAll('[data-tipo]').forEach(o=>o.classList.toggle('sel',o.dataset.tipo===N.tipo));document.querySelectorAll('#p-nueva [data-secc]').forEach(o=>o.classList.toggle('sel',o.dataset.secc===N.secc));
+ const paso=B.paso===4&&!N.lin.length?3:B.paso;irPaso(paso);if(paso===4){pintarLineas();pintarPaso4();}}
+// Envío: si un intento anterior se cortó, primero se mira si llegó (para no crear la solicitud dos veces)
+async function mandarSol(nueva){const M=N,prev=M.intentos||[];
+ if(prev.length){const y=await limite(FB.yaEnviada(YO.email,prev),15000);if(y){finSol(M);avisoOk(`Esta solicitud ya se había enviado: es la ${y}.`);return y;}}
+ M.intentos=[...prev,nueva.f];guardarBorr();const id=await limite(crearSol(nueva),45000);finSol(M);return id;}
+function finSol(M){M.enviada=true;if(N===M)borrarBorr();}
+function falloSol(e){if(esRed(e)){redMal();guardarBorr();alert('No hay conexión: la solicitud NO se ha enviado.\n\nQueda guardada como borrador en este dispositivo. Cuando vuelva la cobertura, pulsa «Enviar a Compras».');}
+ else alert('No se ha podido enviar: '+FB.errorTxt(e));}
+function cerrarSesion(){const n=Object.keys(PEND).length,b=!!leerBorr(),que=[n&&'cambios sin enviar',b&&'una solicitud a medias'].filter(Boolean).join(' y ');
+ if(!confirm((que?`ATENCIÓN: tienes ${que}. Si cierras sesión se pierde.\n\n`:'')+'¿Cerrar sesión en este dispositivo? También se cierra en el Rutero Comercial y en Pedidos.'))return;
+ Object.keys(PEND).forEach(k=>delete PEND[k]);if(N)N.enviada=true;ponLocal(kPend(),null);ponLocal(kBorr(),null);FB.salir();}
+// Al abrir sin cobertura: no se cierra la sesión, se espera
+function sinRedInicio(){$('#pLogin').style.display='none';const c=$('#pCarga');c.style.display='block';
+ c.innerHTML='<div class="aviso amb">📡 <b style="color:inherit">Sin conexión.</b> No se han podido cargar tus datos. Lo que tuvieras pendiente sigue guardado en este dispositivo.<br><button class="btn peq" style="margin-top:8px" onclick="FB.reintentar()">Reintentar</button></div>';}
+
 const sfFiable=sf=>{const x=SUBF.find(y=>y.n===sf);return !x||x.fiable;};
 const sfTxt=sf=>{const x=SUBF.find(y=>y.n===sf);return (SF_INFO.desde?'Periodo: '+fmtL(SF_INFO.desde)+' – '+fmtL(SF_INFO.hasta)+'. ':'')+(x&&!x.fiable?'Esta subfamilia '+x.motivo+'.':'');};
 const PANT={'p-inicio':'Mis solicitudes','p-nueva':'Nueva solicitud','p-det':'Detalle de la solicitud (comercial)','p-bandeja':'Bandeja de Compras','p-resp':'Responder (Compras)','p-correo':'¿Cómo se entera Compras?','p-dir':'Dirección'};
@@ -591,7 +732,7 @@ $('#lgBtn').onclick=async()=>{const e=$('#lgEmail').value.trim().toLowerCase(),p
 $('#lgPass').onkeydown=e=>{if(e.key==='Enter')$('#lgBtn').click();};
 $('#lgOlv').onclick=async()=>{const e=$('#lgEmail').value.trim().toLowerCase();if(!e){$('#lgMsg').textContent='Escribe primero tu correo y vuelve a pulsar «He olvidado mi contraseña».';return;}
  try{await FB.olvide(e);$('#lgMsg').textContent='Si ese correo tiene usuario, te hemos enviado un enlace para crear tu contraseña. Revisa también el correo no deseado.';}catch(x){$('#lgMsg').textContent=FB.errorTxt(x);}};
-$('#sesSalir').onclick=e=>{e.preventDefault();if(confirm('¿Cerrar sesión en este dispositivo? También se cierra en el Rutero Comercial y en Pedidos.'))FB.salir();};
+$('#sesSalir').onclick=e=>{e.preventDefault();cerrarSesion();};
 function mostrar(id){guardar();document.querySelectorAll('.pant').forEach(p=>p.classList.toggle('on',p.id===id));window.scrollTo(0,0);}
 function cabDer(html){$('#cabDer').innerHTML=html||'';}
 function setRol(r){rol=r;document.querySelectorAll('.ver button[data-rol]').forEach(b=>b.classList.toggle('on',b.dataset.rol===r));
@@ -606,9 +747,9 @@ document.querySelectorAll('#dispo button').forEach(b=>b.onclick=()=>{verMovil=b.
 window.addEventListener('resize',ponMarco);
 
 // ---------- comercial: inicio ----------
-const avisoLista=s=>chipParc(s)+avisoLista0(s);
+const avisoLista=s=>tagPend(s.id)+chipParc(s)+avisoLista0(s);
 const avisoLista0=s=>trasAlta(s)?'<span class="chip v">✅ Haz la oferta</span>':chipRes(s)||chipCad(s)||(!CERR.includes(s.estado)&&s.der&&!multi(s)?`<span class="chip az">↪ Ahora en ${esc(SECC[s.secc])}</span>`:'');
-function verInicio(){revisarCaducadas();cabDer('');mostrar('p-inicio');
+function verInicio(){revisarCaducadas();cabDer('');mostrar('p-inicio');pintarBorr();
  const mias=SOL.filter(esMiaL).sort((a,b)=>b.f.localeCompare(a.f));
  const fr=mias.filter(faltaRes).length;$('#misLista').innerHTML=(fr?`<div class="aviso amb">✍ <b style="color:inherit">${fr===1?'Una cotización espera':fr+' cotizaciones esperan'} tu resultado.</b> Entra y di si se ha vendido o no.</div>`:'')+(mias.length?`<div class="tabla solo-pc" style="max-height:520px"><table><thead><tr><th>Nº</th><th>Estado</th><th>Tipo</th><th>Sección</th><th>Cliente</th><th>Artículo</th><th>Enviada</th><th>Necesaria</th></tr></thead><tbody>${mias.map(s=>`<tr class="clic" onclick="verDet('${s.id}')"><td><b>${esc(s.id)}</b></td><td><span class="chip ${CHIP[s.estado]}">${esc(s.estado)}</span> ${avisoLista(s)}</td><td>${esc(TIPO[s.tipo])}</td><td>${esc(seccS(s))}</td><td>${esc(s.cli)}</td><td>${esc(s.lin[0].desc)}${s.lin.length>1?' + '+(s.lin.length-1)+' más':''}</td><td>${fmtF(s.f)}</td><td>${fmtF(s.nec)}</td></tr>`).join('')}</tbody></table></div><div class="solo-mov">`+mias.map(s=>`<div class="card clic" onclick="verDet('${s.id}')">
   <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(s.id)} · ${esc(TIPO[s.tipo])}</b><span>${avisoLista(s)} <span class="chip ${CHIP[s.estado]}">${esc(s.estado)}</span></span></div>
@@ -616,7 +757,7 @@ function verInicio(){revisarCaducadas();cabDer('');mostrar('p-inicio');
 
 // ---------- comercial: nueva ----------
 let N=null;
-function nuevaSolicitud(){$('#avEnv').innerHTML='';N={tipo:null,secc:null,lin:[]};cabDer('<button class="volver" onclick="verInicio()">Cancelar</button>');
+function nuevaSolicitud(seguir){if(!seguir&&leerBorr()){if(!confirm('Tienes una solicitud a medias. Si empiezas otra, se borra.\n\n¿Empezar una nueva?'))return;borrarBorr();}$('#avEnv').innerHTML='';N={tipo:null,secc:null,lin:[]};cabDer('<button class="volver" onclick="verInicio()">Cancelar</button>');
  ['fCli','fObra','fFecha','fDir','fCom'].forEach(i=>$('#'+i).value='');$('#fObraBox').style.display='none';$('#fGrua').checked=false;CLISEL=null;OBRASEL=null;pintarHintCli();pintarTiendaSel();['fEnt','fCam'].forEach(i=>$('#'+i).value='');
  document.querySelectorAll('#p-nueva .opc').forEach(o=>o.classList.remove('sel'));mostrar('p-nueva');irPaso(1);}
 function irPaso(n){$('#bQuien').style.display=YO.rol==='tienda'&&n===1?'':'none';[1,2,3,4].forEach(i=>$('#paso'+i).style.display=i===n?'block':'none');
@@ -646,8 +787,8 @@ $('#fObraRes').onclick=e=>{const li=e.target.closest('li');if(!li)return;OBRASEL
 function marcar(el,ok){el.classList.toggle('err',!ok);return ok;}
 function validarPaso3(){let ok=true;ok=(YO.rol==='tienda'||marcar($('#fTienda'),!!$('#fTienda').value))&&ok;ok=marcar($('#fCli'),!!CLISEL&&!!$('#fCli').value.trim())&&ok;if(!CLISEL)$('#fCliHint').innerHTML='<span style="color:var(--rojo)">Elige el cliente de la lista (o «No está en LN»).</span>'+ejCli();ok=marcar($('#fFecha'),!!$('#fFecha').value)&&ok;ok=marcar($('#fEnt'),!!$('#fEnt').value)&&ok;
  if($('#fEnt').value==='Entrega en obra'){ok=marcar($('#fDir'),!!$('#fDir').value.trim())&&ok;}
- if(!ok)return;N.lin=[];addLinea();irPaso(4);
- $('#btnCalc').style.display=N.secc==='CON'?'inline-flex':'none';
+ if(!ok)return;N.lin=[];addLinea();irPaso(4);pintarPaso4();}
+function pintarPaso4(){$('#btnCalc').style.display=N.secc==='CON'?'inline-flex':'none';
  $('#avisoTipo').innerHTML=N.tipo==='A'?'<div class="aviso az">Escribe el código LN y elige el artículo. Si no tienes el código, pulsa «No tengo el código LN». Después indica si es actualización de precio o precio por volumen.</div>':N.tipo==='B'?'<div class="aviso az">Elige el proveedor de la lista (dados de alta en LN). Al escribir su referencia, la app comprueba si el artículo ya existe en LN.</div>':'<div class="aviso az">Consulta genérica: solo es obligatoria la pregunta. Si buscas un producto, la cantidad y la prioridad (precio, calidad o plazo) ayudan a Compras.</div>';}
 function camposLinea(){let c=CAMPOS[N.secc].filter(x=>x[0]!=='ln').map(x=>x.slice());if(N.tipo==='C')c=c.map(x=>x[0]==='desc'?['desc','¿Qué necesitas saber o conseguir?','ob']:(x[0]==='prov'||x[0]==='ref')?[x[0],x[1],'na']:[x[0],x[1],'']);if(N.tipo==='B')c.splice(c.findIndex(x=>x[0]==='ref')+1,0,['ean','EAN','na']);return c;}
 function addLinea(){N.lin.push({});pintarLineas();}
@@ -725,7 +866,7 @@ function enviarSolicitud(){let ok=true,sinArt=false;
  const nueva=({tipo,secc:N.secc,sol:quien,solEmail:YO.email,avisoA:aviso,solRol:YO.rol,plt:YO.plt,tienda:ti,region:(TIENDAS.find(x=>x.nombre===ti)||{}).region||'',cli:$('#fCli').value,cliCod:CLISEL.c,cliNuevo:!!CLISEL.nuevo,obra:obra?$('#fObra').value:'',obraCod:obra&&OBRASEL?OBRASEL.cod:'',nec:$('#fFecha').value,ent:$('#fEnt').value,dir:obra?$('#fDir').value:'',cam:obra?$('#fCam').value:'',grua:obra&&$('#fGrua').checked,
   estado:'Enviada',f,lin:N.lin.map(l=>({...l})),hist,msgs:$('#fCom').value.trim()?[[quien,f,$('#fCom').value.trim()]]:[]});
  const bt=document.querySelector('#paso4 .btn.prim');bt.disabled=true;bt.textContent='Enviando…';
- crearSol(nueva).then(id=>enviada(id)).catch(e=>alert('No se ha podido enviar: '+FB.errorTxt(e))).finally(()=>{bt.disabled=false;bt.textContent='Enviar a Compras';});}
+ mandarSol(nueva).then(id=>enviada(id)).catch(falloSol).finally(()=>{bt.disabled=false;bt.textContent='Enviar a Compras';});}
 
 // ---------- comentario de la prueba (correo a Rossy) ----------
 const COMENT_A='rossy.cuenca@bigmat.biz';
@@ -772,9 +913,9 @@ function verAviso(k,id,j){const s=SOL.find(x=>x.id===id);$('#maTxt').innerHTML=c
 function lineaTexto(l){return [l.art||l.altaLN,l.prov,l.ref,l.ean&&('EAN '+l.ean),l.mod,l.med,l.form,l.plazo&&('plazo '+l.plazo),l.prio&&('prioridad '+l.prio.toLowerCase()),l.mot,l.vol&&('volumen: '+l.vol),l.provNuevo&&'⚠ proveedor no dado de alta en LN',l.porRef&&'encontrado en LN por referencia o EAN'].filter(Boolean).map(esc).join(' · ');}
 function cabeceraSol(s){return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(s.id)} · ${esc(TIPO[s.tipo])} · ${esc(seccS(s))}</b><span class="chip ${CHIP[s.estado]}">${esc(s.estado)}</span></div>
  <small>${esc(s.cli)}${s.cliCod?' ('+esc(s.cliCod)+')':''}${s.cliNuevo?' · ◆ cliente sin alta en LN':''}${s.obra?' · '+esc(s.obra):''}${s.obraCod?' ('+esc(s.obraCod)+')':(s.obra&&s.ent==='Entrega en obra'&&s.obraCod===''?' · obra nueva':'')}<br>Solicita ${esc(s.sol)} · necesario el ${fmtL(s.nec)} · ${esc(s.ent)}${s.dir?' ('+esc(s.dir)+')':''}${s.grua?' · <b style="color:inherit">con grúa</b>':''}${s.cam?' · transporte: '+esc(s.cam):''}</small></div>`;}
-function hiloHtml(s,yo){return `<div class="tit">Mensajes</div>${s.msgs.length?s.msgs.map(m=>`<div class="msg ${m[0]===yo?'yo':'otro'}"><small>${esc(m[0])} · ${fmtF(m[1])}</small>${esc(m[2])}</div>`).join(''):'<div class="vacio">Sin mensajes.</div>'}
+function hiloHtml(s,yo){return `<div class="tit">Mensajes</div>${s.msgs.length?s.msgs.map((m,i)=>`<div class="msg ${m[0]===yo?'yo':'otro'}"><small>${esc(m[0])} · ${fmtF(m[1])}</small>${esc(m[2])} ${tagPend(s.id,i)}</div>`).join(''):'<div class="vacio">Sin mensajes.</div>'}
  <div class="fila"><input class="i" id="mTxt" placeholder="Escribe un mensaje" style="flex:1"><button class="btn peq" onclick="enviarMsg('${s.id}')">Enviar</button></div>`;}
-function enviarMsg(id){const yo=rol==='com'?persona():ME.cmp.nom;if(yo==null)return;const t=((document.querySelector((rol==='com'?'#p-det':'#p-resp')+' #mTxt')||{}).value||'').trim();if(!t)return;const s=SOL.find(x=>x.id===id);s.msgs.push([yo,hoy.toISOString(),t,rol==='cmp'?'c':'s']);rol==='com'?verDet(id):verResp(id);}
+function enviarMsg(id){const yo=rol==='com'?persona():ME.cmp.nom;if(yo==null)return;const t=((document.querySelector((rol==='com'?'#p-det':'#p-resp')+' #mTxt')||{}).value||'').trim();if(!t)return;const s=SOL.find(x=>x.id===id);s.msgs.push([yo,new Date().toISOString(),t,rol==='cmp'?'c':'s']);rol==='com'?verDet(id):verResp(id);}
 function avisoDet(s){if(!multi(s)||CERR.includes(s.estado))return '';const G=grupos(s).filter(g=>!g.ok);
  return `<div class="aviso az">Tu solicitud la contestan ${grupos(s).length} secciones: ${esc(seccS(s))}. ${nOk(s)?`Ya tienes ${nOk(s)} de ${s.lin.length} artículos contestados; falta lo de ${esc(G.map(g=>SECC[g.k]).join(' y '))}.`:'Te avisamos por correo cada vez que conteste una.'} Cada parte llega con el transporte de sus artículos.</div>`;}
 function verDet(id,recien){ABIERTA=id;const s=SOL.find(x=>x.id===id);if(!s)return verInicio();if(esMiaL(s)&&s.actSol&&(!s.vistoSol||s.vistoSol<s.actSol))s.vistoSol=new Date().toISOString();cabDer('<button class="volver" onclick="verInicio()">← Mis solicitudes</button>');
@@ -1041,7 +1182,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.info');const p=
 // La configuración del SDK es pública: la seguridad la dan las reglas de Firestore (fase H), no ocultar esto.
 import { initializeApp } from 'https://cdn.jsdelivr.net/npm/firebase@10.12.0/app/+esm';
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, getDocs,
-  query, where, orderBy, startAt, endAt, limit, onSnapshot, runTransaction, updateDoc, setDoc, terminate, clearIndexedDbPersistence } from 'https://cdn.jsdelivr.net/npm/firebase@10.12.0/firestore/+esm';
+  query, where, orderBy, startAt, endAt, limit, onSnapshot, runTransaction, getDocFromServer, getDocsFromServer, terminate, clearIndexedDbPersistence } from 'https://cdn.jsdelivr.net/npm/firebase@10.12.0/firestore/+esm';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from 'https://cdn.jsdelivr.net/npm/firebase@10.12.0/auth/+esm';
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyCFlXktr5ekgUji_iJmS1g1p3-J99Ljtww",
@@ -1091,7 +1232,7 @@ window.FB = {
     return {arts, clis};
   },
   // Cada usuario pide solo lo que puede ver: las reglas no filtran, rechazan la consulta entera
-  escuchar(p, onSol, onCoste, onErr){
+  escuchar(p, onSol, onCoste, onErr, onRed){
     const C = collection(db,'cotizaciones'), Q = [];
     if(['compras','direccion','admin'].includes(p.rol)) Q.push(C);
     else{
@@ -1099,7 +1240,11 @@ window.FB = {
       if(p.rol === 'tienda' && p.tienda) Q.push(query(C, where('tienda','==',p.tienda)));
       if(p.rol === 'supervision' && p.regiones.length) Q.push(query(C, where('region','in',p.regiones.slice(0,10))));
     }
-    Q.forEach(q => onSnapshot(q, s => onSol(cambios(s)), onErr));
+    // includeMetadataChanges: avisa también cuando se pasa de datos del servidor a la copia del dispositivo (sin cobertura) y al revés
+    const copia = [];
+    Q.forEach((q, i) => { let primera = true; copia[i] = true;
+      onSnapshot(q, {includeMetadataChanges: true}, s => { const c = cambios(s); if(primera || c.length){ primera = false; onSol(c); }
+        if(copia[i] !== s.metadata.fromCache || s.metadata.fromCache){ copia[i] = s.metadata.fromCache; onRed(copia.some(x => x)); } }, onErr); });
     if(p.veCoste) onSnapshot(collection(db,'cotizacionesCoste'), s => onCoste(cambios(s)), onErr);
   },
   crear(pub){
@@ -1112,8 +1257,14 @@ window.FB = {
       return {id, num: n};
     });
   },
-  actualizar: (id, upd) => updateDoc(doc(db,'cotizaciones',id), upd),
-  ponerCoste: (id, d) => setDoc(doc(db,'cotizacionesCoste',id), d),
+  // Guardar = leer lo que hay y escribir en la misma operación. Sin cobertura falla (no se queda en una cola que luego pise lo de otros)
+  actualizar: (id, fn) => runTransaction(db, async tx => { const r = doc(db,'cotizaciones',id), s = await tx.get(r);
+    if(!s.exists()) throw new Error('la solicitud ya no existe'); const u = fn(s.data()); if(u) tx.update(r, u); return u; }),
+  ponerCoste: (id, fn) => runTransaction(db, async tx => { const r = doc(db,'cotizacionesCoste',id), s = await tx.get(r); tx.set(r, fn(s.exists() ? s.data() : null)); }),
+  probar: () => getDocFromServer(doc(db,'configCot','secciones')),
+  // ¿Llegó un envío que se cortó? Se busca por la fecha exacta de cada intento
+  async yaEnviada(email, fechas){ for(const f of fechas.slice(-10)){ const s = await getDocsFromServer(query(collection(db,'cotizaciones'), where('solEmail','==',email), where('f','==',f), limit(1)));
+    if(!s.empty) return s.docs[0].id; } return null; },
   // Clientes sin comercial (no están en la lista descargada): por código o por el principio de la razón social, como Pedidos
   async buscarClientes(q){
     const t = q.trim(), C = collection(db,'clientes'), cons = [], dig = /^\d+$/.test(t);
@@ -1129,17 +1280,20 @@ window.FB = {
   }
 };
 
-onAuthStateChanged(auth, async user => {
+async function iniciar(user){
   if(!user){ window.mostrarLogin(window.MSG_LOGIN || ''); return; }
   const email = (user.email || '').toLowerCase(); let p = null;
-  try{ const s = await getDoc(doc(db,'usuarios',email)); if(s.exists()) p = s.data(); }catch(e){ console.error('perfil', e); }
+  try{ const s = await getDoc(doc(db,'usuarios',email)); if(s.exists()) p = s.data(); }
+  catch(e){ console.error('perfil', e); if(!ADMINS.includes(email) && e && e.code === 'unavailable'){ window.sinRedInicio(); return; } }
   if(ADMINS.includes(email)) p = Object.assign({nombre: email}, p || {}, {rol: 'admin', activo: true});
   if(!p || p.activo !== true || !ROLES.includes(p.rol)){
     window.MSG_LOGIN = 'Tu usuario no tiene acceso a Cotizaciones. Contacta con Rossy Cuenca (rossy.cuenca@bigmat.biz).';
     await signOut(auth); return;
   }
   window.arrancar({email, nombre: p.nombre || email, rol: p.rol, plt: p.plt || '', cot: p.cot || {}});
-});
+}
+window.FB.reintentar = () => { document.getElementById('pCarga').innerHTML = 'Cargando…'; iniciar(auth.currentUser); };
+onAuthStateChanged(auth, iniciar);
 </script>
 </body>
 </html>
