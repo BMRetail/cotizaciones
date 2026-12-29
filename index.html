@@ -262,7 +262,7 @@ details.notas summary{cursor:pointer;font-weight:700;color:var(--az)}
     </div>
     <div class="sec">
       <div class="tit">Por sección</div>
-      <div class="tabla"><table><thead><tr><th>Sección</th><th class="n">Solicitudes</th><th class="n">Pendientes</th><th class="n">Fuera de plazo</th><th class="n">Contestadas</th><th class="n">Vendidas</th><th class="n">Perdidas</th><th class="n">Sin respuesta</th><th class="n">% vendidas</th><th class="n">€ vendidos</th></tr></thead><tbody id="tDir"></tbody></table></div>
+      <div class="tabla"><table><thead><tr><th>Sección</th><th class="n">Solicitudes</th><th class="n">Pendientes</th><th class="n">Fuera de plazo</th><th class="n">Contestadas</th><th class="n">Vendidas</th><th class="n">Perdidas</th><th class="n">Sin respuesta</th><th class="n">% vendidas</th><th class="n">€ vendidos</th></tr></thead><tbody id="tDir"></tbody></table></div><small id="nDir" style="color:var(--gris)"></small>
     </div>
     <div class="sec"><div class="tit">Por región, tienda y solicitante</div>
       <div class="tabla"><table><thead><tr><th>Solicitante</th><th>Región</th><th>Tienda</th><th class="n">Con precio</th><th class="n">Abiertas</th><th class="n">Vendidas</th><th class="n">Perdidas</th><th class="n">Sin respuesta</th><th class="n">% con resultado</th><th class="n">% vendidas</th><th class="n">€ vendidos</th></tr></thead><tbody id="tSol"></tbody></table></div></div>
@@ -397,14 +397,15 @@ const labEntre=(a,b)=>{let d=new Date(a),n=0;const f=new Date(b);while(d<f){d.se
 const fResp=s=>(s.hist.find(h=>/^(Cotizada|Respondida)/.test(h[1]))||[])[0]||null;
 const numEs=v=>{const t=String(v??'').replace(/\s/g,'');return /^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(t)?+t.replace(/\./g,'').replace(',','.'):/^\d+([.,]\d+)?$/.test(t)?+t.replace(',','.'):null;};
 const impCot=l=>{const q=l.r&&l.uni===l.r.un?numEs(l.cant):null,p=q==null?null:pvFin(l.r);return p==null?null:Math.round(q*p*100)/100;}; // cantidad × PV, solo si la unidad es la misma
-const codLN=l=>l.art||l.altaLN||(l.r&&l.r.codLN)||'';
+const propu=l=>!!(l.r&&l.r.conPrecio&&String(l.r.prop||'').trim());      // Compras propone un artículo (consultas)
+const codLN=l=>propu(l)?String(l.r.codLN||'').trim()||l.altaLN||'':l.art||l.altaLN||(l.r&&l.r.codLN)||'';
 const altaPend=(s,l)=>s.tipo!=='A'&&conPrecio(s,l)&&!codLN(l);
 const faltaRes=s=>ABIERTAS.includes(s.estado)&&conP(s).length>0&&(s.estado==='Caducada'||conP(s).some(l=>l.ln&&!l.res)||(fResp(s)&&labEntre(fResp(s),hoy)>DIAS_REC));
 const chipRes=s=>faltaRes(s)?`<span class="chip a">${conP(s).some(l=>l.ln&&!l.res)?'🔎 Posible venta':'✍ Falta el resultado'}</span>`:'';
 function ponEstado(s){const L=conP(s);if(!L.length||L.some(l=>!l.res))return;const v=L.filter(l=>l.res.e==='Vendido').length;
  const e=v===L.length&&!L.some(l=>l.res.parte)?'Vendida':v?'Vendida en parte':'Perdida';if(s.estado!==e){s.estado=e;s.hist.push([hoy.toISOString(),'Cerrada: '+e.toLowerCase()]);}}
-function revisarCaducadas(){if(!ES_CMP)return;SOL.forEach(s=>{if(['Caducada','Aceptada'].includes(s.estado)&&minVal(s)&&!conP(s).some(l=>l.ln||altaPend(s,l))&&minVal(s)<isoD(hoy)&&labEntre(minVal(s),hoy)>DIAS_SINRESP){s.estado='Sin respuesta';s.hist.push([hoy.toISOString(),'Sin respuesta: nadie ha indicado el resultado']);}
- const n=caduca(s);if(n!=null&&n<0){s.estado='Caducada';s.hist.push([hoy.toISOString(),'Caducada: la oferta valía hasta el '+fmtL(minVal(s))]);}});}
+function revisarCaducadas(){if(!ES_CMP)return;const fC=isoD(hoy)+'T06:00:00.000Z';SOL.forEach(s=>{if(enCorr(s))return;if(['Caducada','Aceptada'].includes(s.estado)&&minVal(s)&&!conP(s).some(l=>l.ln||altaPend(s,l))&&minVal(s)<isoD(hoy)&&labEntre(minVal(s),hoy)>DIAS_SINRESP){s.estado='Sin respuesta';s.hist.push([fC,'Sin respuesta: nadie ha indicado el resultado']);}
+ const n=caduca(s);if(n!=null&&n<0){s.estado='Caducada';s.hist.push([fC,'Caducada: la oferta valía hasta el '+fmtL(minVal(s))]);}});}
 const POR_TTE=[['total','Total de todo el envío'],['porte','Por porte']];
 const impTte=t=>Math.round((t.c||0)*(t.por==='porte'?+t.np||0:1)*100)/100;       // sin «por» (hasta la 3.2) = total
 const detTte=t=>t.c>0&&t.por==='porte'&&t.np>0?`${+t.np} porte${t.np>1?'s':''} × ${eur(t.c)}`:'';
@@ -471,6 +472,11 @@ function aDoc(s){const lin=[],res={},cl={};
   tte:Object.entries(s.tte||{}).map(([p,t])=>({p,...t})),der:s.der||null,ders:s.ders||[],ultDer:s.ultDer||null,parc:s.parc||null,res,
   msgs:(s.msgs||[]).map(m=>({de:m[0],f:m[1],t:m[2],...(m[3]?{q:m[3]}:{})})),hist:(s.hist||[]).map(h=>({f:h[0],t:h[1]})),vistoSol:s.vistoSol||null,act:s.act||null,actSol:s.actSol||null};
  return {pub:limpio(pub),cost:{lin:limpio(cl)}};}
+// Lo que llega de una solicitud que Compras aún no ha tocado lo ha escrito quien pide: ahí no puede haber respuesta, alta ni reparto.
+// Y los precios, siempre números: van a la pantalla de Compras (revisión 29/12/2026)
+const DE_COMPRAS=['r','ok','vista','secc','asig','der','altaLN','chk'],nume=v=>typeof v==='number'&&isFinite(v)?v:null;
+function sanea(s,d){s.lin.forEach(l=>{if(d.estado==='Enviada'&&!d.actSol)DE_COMPRAS.forEach(k=>delete l[k]);
+ if(l.r)['pc','pvf','pv','mg'].forEach(k=>{if(k in l.r&&l.r[k]!=null&&nume(l.r[k])==null)l.r[k]=null;});});}
 // Documentos -> solicitud de la maqueta
 function deDoc(id,d,c){const o=d.obra||{},k=d.cli||{};
  const s={id,num:d.num,f:d.f,tipo:d.tipo,solEmail:d.solEmail,avisoA:d.avisoA||'',sol:d.solNombre,solRol:d.solRol,plt:d.plt,tienda:d.tienda,region:d.region,cat:d.cat||'',pltCli:d.pltCli||'',
@@ -480,7 +486,7 @@ function deDoc(id,d,c){const o=d.obra||{},k=d.cli||{};
  (d.tte||[]).forEach(t=>{const {p,...r}=t;s.tte[p]=limpio(r);});
  Object.entries(d.res||{}).forEach(([i,r])=>{const l=s.lin[+i];if(!l)return;if(r.e)l.res=r;else if(r.ln)l.ln=r.ln;else if(r.lnNo)l.lnNo=r.lnNo;});
  if(c&&c.lin)Object.entries(c.lin).forEach(([i,x])=>{const l=s.lin[+i];if(l&&l.r){l.r.pc=x.pc;l.r.motivo=x.motivo||'';if(x.mgFijo!=null)l.r.mg=x.mgFijo;}});
- if(!s.der)delete s.der;if(!s.parc)delete s.parc;if(!s.ultDer)delete s.ultDer;
+ sanea(s,d);if(!s.der)delete s.der;if(!s.parc)delete s.parc;if(!s.ultDer)delete s.ultDer;
  return s;}
 
 // ---------- escritura: solo lo que esta pantalla ha cambiado, campo a campo, y solo lo que este usuario puede cambiar ----------
@@ -523,8 +529,8 @@ async function sincronizar(forzar){hoy=new Date();if(RED.fallo&&!forzar)return; 
   finPend(id);if(corte){redMal();break;}}}
 function reponer(id){const i=SOL.findIndex(x=>x.id===id);if(i>=0&&BASE[id]){SOL[i]=deDoc(id,BASE[id],COSTE[id]);HECHO[id]=huella(SOL[i]);}}
 // Alta: el número sale del contador en la misma operación (transacción)
-async function crearSol(s){s.act=new Date().toISOString();const {pub}=aDoc(s);delete pub.num;   // act al crear: la VM busca los avisos por act
- const r=await FB.crear(pub);s.id=r.id;s.num=r.num;pub.num=r.num;if(r.cat)s.cat=pub.cat=r.cat;BASE[r.id]=limpio(pub);
+async function crearSol(s,vivo){s.act=new Date().toISOString();const {pub}=aDoc(s);delete pub.num;   // act al crear: la VM busca los avisos por act
+ const r=await FB.crear(pub,vivo);s.id=r.id;s.num=r.num;pub.num=r.num;if(r.cat)s.cat=pub.cat=r.cat;BASE[r.id]=limpio(pub);
  const loc=SOL.find(x=>x.id===r.id);if(!loc)SOL.push(s);HECHO[r.id]=huella(loc||s);return r.id;}
 
 // ---------- lectura en vivo: lo que llega de fuera sustituye a la copia local, salvo que esta pantalla tenga cambios sin guardar ----------
@@ -544,6 +550,7 @@ function fundir(loc,antes,data){const id=loc.id,H=aDoc(deDoc(id,antes,COSTE[id])
   if(est(L.res[i])===est(H.res[i]))['res','ln','lnNo'].forEach(k=>pon(l,k,rs.lin[i][k]));});
  const T=x=>Object.fromEntries((x.tte||[]).map(y=>[y.p,y])),th=T(H),tl=T(L);loc.tte=loc.tte||{};
  new Set([...Object.keys(th),...Object.keys(tl),...Object.keys(rs.tte)]).forEach(k=>{if(est(tl[k])===est(th[k]))pon(loc.tte,k,rs.tte[k]);});
+ if(aceptaVieja(H,L,R)){loc.estado=rs.estado;const f=L.hist.at(-1).f;if(!loc.hist.some(h=>h[1]===NO_ACEPTA&&h[0]===f))loc.hist.push([f,NO_ACEPTA]);avisaVieja(R.num);}
  const D=aDoc(loc).pub;return Object.keys(D).filter(k=>est(D[k])!==est(L[k]));}      // lo que ha cambiado en esta pantalla por lo que ha llegado
 // Pantalla abierta a medio escribir: si solo hay mensajes, se repinta el hilo (no se pierde el foco); si hay más, toda la ficha con lo ya escrito
 function avisaMezcla(s,C){const V=C.filter(k=>!['act','actSol','vistoSol','hist'].includes(k)),pant=document.querySelector('.pant.on'),mia=pant&&['p-det','p-resp'].includes(pant.id)&&ABIERTA===s.id;
@@ -565,8 +572,8 @@ function recibirCoste(lista){let toca=false;
   const igual=COSTE[id]&&est(COSTE[id].lin||{})===est(data.lin||{}),ant=(COSTE[id]||{}).lin||{};COSTE[id]=limpio(data);BASEC[id]={lin:limpio(data.lin||{})};
   if(!loc||!BASE[id]||igual)return;
   // A medio editar: se coge el coste de los artículos que esta pantalla no ha tocado (los contesta otra persona de Compras)
-  if(sucia(loc)){const c=aDoc(loc).cost.lin;loc.lin.forEach((l,k)=>{const x=(data.lin||{})[k],h=ant[k];if(!l.r||!x||!c[k])return;const mio=c[k].pc!==(h?h.pc??null:null)||c[k].motivo!==(h?h.motivo||'':'');
-    if(!mio){l.r.pc=x.pc;l.r.motivo=x.motivo||'';if(x.mgFijo!=null)l.r.mg=x.mgFijo;}});HECHO[id]={pub:HECHO[id].pub,cost:est(data.lin||{})};return;}
+  if(sucia(loc)){const c=aDoc(loc).cost.lin;loc.lin.forEach((l,k)=>{const x=(data.lin||{})[k],h=ant[k];if(!l.r||!x||!c[k])return;const mio=c[k].pc!==(h?h.pc??null:null)||c[k].motivo!==(h?h.motivo||'':'')||est(c[k].mgFijo)!==est(h?h.mgFijo:null);
+    if(!mio){l.r.pc=x.pc;l.r.motivo=x.motivo||'';if(x.mgFijo!=null)l.r.mg=x.mgFijo;else delete l.r.mg;}});HECHO[id]={pub:HECHO[id].pub,cost:est(data.lin||{})};return;}
   SOL[i]=deDoc(id,BASE[id],data);HECHO[id]=huella(SOL[i]);toca=true;});
  if(toca&&!PRIMERA)repintarVivo(lista.map(x=>x.id));}
 // Lo que llega de otra persona no corta a quien está escribiendo (26/12): una ficha solo se repinta si cambia ella, y se conserva lo escrito
@@ -625,7 +632,7 @@ async function arrancar(p){$('#pLogin').style.display='none';$('#pCarga').style.
    SUBF=Object.entries(M.sf||{}).filter(([k])=>!/^(98|99|#)/.test(k)&&k!=='None').sort((a,b)=>a[0].localeCompare(b[0]))
     .map(([k,x])=>({n:k+' · '+x.n,m:x.mgSug,k,fiable:x.fiable!==false,motivo:x.motivo||'',secc:x.secc}));}
   if(VE_COSTE)cargarGrupos(B.margen5);
- }catch(e){if(esRed(e)){sinRedInicio();return;}$('#pCarga').innerHTML=`<div class="aviso amb">No se han podido cargar los datos: ${esc(e.message||e)}</div>`;return;}
+ }catch(e){if(esRed(e)){sinRedInicio(YO.rol==='compras');return;}$('#pCarga').innerHTML=`<div class="aviso amb">No se han podido cargar los datos: ${esc(e.message||e)}</div>`;return;}
  F.reg=new Set(REGS);F.resp=new Set(PERS);cargaPend();
  const tN=YO.tienda?` · Tienda ${YO.tienda}`:'';
  ME.com={nom:YO.nombre,sub:YO.nombre+tN};ME.cmp={nom:YO.nombre,sub:YO.nombre+' · Compras'+(YO.secc.length?' · '+YO.secc.map(k=>SECC[k]).join(', '):'')};
@@ -730,6 +737,11 @@ function cargaPend(){if(ES_CMP)return;Object.entries(leeLocal(kPend())||{}).forE
 function finPend(id){const p=PEND[id],s=SOL.find(x=>x.id===id);if(!p||(s&&pendDe(s)))return;delete PEND[id];guardaPend();pintarRed();
  if(p.rec||Date.now()-p.t>6000)avisoOk(`${id}: lo que estaba pendiente ya se ha enviado.`);}
 function avisoOk(t){const b=$('#avisoErr');avisoError(t);b.className='aviso verde';clearTimeout(avisoOk.t);avisoOk.t=setTimeout(()=>{if(b.className==='aviso verde')b.style.display='none';},15000);}
+// Aceptada en esta pantalla con un precio o un transporte que Compras ha corregido entretanto: no vale, el cliente tiene que volver a aceptarla (29/12)
+const aceptaVieja=(H,L,R)=>{const n=(H.corr||[]).length,C=(R.corr||[]).slice(n),pv=l=>((l||{}).r||{}).pv??null;
+ return !ES_CMP&&L.estado==='Aceptada'&&H.estado!=='Aceptada'&&R.estado!=='Aceptada'&&C.length>0&&(C.some(c=>c.tte)||(R.lin||[]).some((l,i)=>pv(l)!==pv((H.lin||[])[i])));};
+const NO_ACEPTA='No se aplica la aceptación: Compras había corregido la respuesta. Hay que volver a aceptarla';
+function avisaVieja(num){setTimeout(()=>avisoError(`COT-${String(num).padStart(4,'0')}: Compras ha corregido la respuesta antes de que llegara tu aceptación. Mira los datos nuevos y, si el cliente está de acuerdo, vuelve a aceptarla.`),300);}
 // Tres versiones (H: la de partida, L: la de esta pantalla, R: la del servidor): cada dato se queda con el cambio de quien lo tocó
 function mezclaDoc(H,L,R){const o=limpio(R),mio=(a,h)=>est(a)!==est(h),val=v=>v===undefined?undefined:limpio(v),claves=(...X)=>new Set(X.flatMap(x=>Object.keys(x||{})));
  Object.keys(L).forEach(k=>{if(!['lin','tte','res','msgs','hist','ders','corr','adj','act','actSol'].includes(k)&&mio(L[k],H[k]))o[k]=val(L[k]);});
@@ -739,6 +751,7 @@ function mezclaDoc(H,L,R){const o=limpio(R),mio=(a,h)=>est(a)!==est(h),val=v=>v=
   claves(a,h).forEach(k=>{if(mio(a[k],h[k])&&!(k==='r'&&otro))pon(x,k,val(a[k]));});});
  o.res=o.res||{};claves(L.res,H.res).forEach(k=>{if(mio((L.res||{})[k],(H.res||{})[k]))pon(o.res,k,val((L.res||{})[k]));});
  const T=X=>Object.fromEntries((X||[]).map(t=>[t.p,t])),tl=T(L.tte),th=T(H.tte),tr=T(o.tte);claves(tl,th).forEach(k=>{if(mio(tl[k],th[k]))pon(tr,k,val(tl[k]));});o.tte=Object.values(tr);
+ if(aceptaVieja(H,L,R)){o.estado=R.estado;const f=(L.hist||[]).at(-1).f;if(!o.hist.some(h=>h.t===NO_ACEPTA&&h.f===f))o.hist.push({f,t:NO_ACEPTA});avisaVieja(R.num);}
  return o;}
 
 const tagPend=(id,m)=>`<span class="chip a pend" data-p="${esc(id)}" data-m="${m??''}" style="display:none">⏳ Pendiente de enviar</span>`;
@@ -752,8 +765,15 @@ function pintarRed(){const b=$('#sinRed');if(!b)return;const ids=Object.keys(PEN
   :n?`Pendiente de enviar: ${esc(cuales)}. Queda guardado en este dispositivo y sale solo cuando la app esté abierta y haya conexión.`
   :'Puedes seguir escribiendo: la solicitud queda como borrador en este dispositivo. Pulsa «Enviar a Compras» cuando vuelva la conexión.');
  if(b.dataset.t!==t){b.dataset.t=t;b.innerHTML=t;}b.style.display=mal?'block':'none';}
-// Compras: los cambios pendientes solo están en esta pantalla
-window.addEventListener('beforeunload',e=>{if(ES_CMP&&Object.keys(PEND).length){e.preventDefault();e.returnValue='';}});
+// Compras: lo que escribe en una respuesta se guarda solo al parar de escribir (29/12); antes, solo al salir de la ficha. En el dispositivo no se deja nada
+let T_AUTO=null;
+function autoGuardar(){clearTimeout(T_AUTO);if(!ES_CMP||!$('#p-resp').classList.contains('on'))return;const s=SOL.find(x=>x.id===ABIERTA);if(s&&!enCorr(s)&&sucia(s))guardar();}
+['input','change','click'].forEach(ev=>$('#p-resp').addEventListener(ev,()=>{clearTimeout(T_AUTO);T_AUTO=setTimeout(autoGuardar,1500);}));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)autoGuardar();});
+// Si se cierra la pestaña con algo sin guardar (respuesta, corrección o mensaje a medias), el navegador pregunta antes
+let SALIENDO=false;              // ya ha confirmado que cierra sesión: no se vuelve a preguntar
+const sinGuardar=()=>ES_CMP&&!SALIENDO&&(Object.keys(PEND).length>0||!!CORR||SOL.some(sucia)||[...document.querySelectorAll('.pant.on #mTxt')].some(e=>e.value.trim()));
+window.addEventListener('beforeunload',e=>{if(sinGuardar()){autoGuardar();e.preventDefault();e.returnValue='';}});
 
 // ---------- borrador de la solicitud nueva ----------
 const CAMPOS_B=['fTienda','fCli','fFecha','fEnt','fObra','fDir','fCam','fCom','fVend','fCorreo'];
@@ -781,18 +801,25 @@ function seguirBorr(){const B=leerBorr();if(!B)return;nuevaSolicitud(true);const
  document.querySelectorAll('[data-tipo]').forEach(o=>o.classList.toggle('sel',o.dataset.tipo===N.tipo));document.querySelectorAll('#p-nueva [data-secc]').forEach(o=>o.classList.toggle('sel',o.dataset.secc===N.secc));
  const paso=B.paso===4&&!N.lin.length?3:B.paso;irPaso(paso);if(paso===4){pintarLineas();pintarPaso4();}}
 // Envío: si un intento anterior se cortó, primero se mira si llegó (para no crear la solicitud dos veces)
+// EN_VUELO: intentos que aquí se han dado por perdidos pero pueden terminar. Hasta que acaban no se crea otra (29/12/2026)
+const EN_VUELO={};
 async function mandarSol(nueva){const M=N,prev=M.intentos||[];
- if(prev.length){const y=await limite(FB.yaEnviada(YO.email,prev),15000);if(y){finSol(M);avisoOk(`Esta solicitud ya se había enviado: es la ${y}.`);return y;}}
- M.intentos=[...prev,nueva.f];guardarBorr();const id=await limite(crearSol(nueva),45000);finSol(M);return id;}
+ if(prev.length){for(const f of prev){if(!EN_VUELO[f])continue;const y=await limite(EN_VUELO[f],15000);if(y){finSol(M);avisoOk(`Esta solicitud ya se había enviado: es la ${y}.`);return y;}}
+  const y=await limite(FB.yaEnviada(YO.email,prev),15000);if(y){finSol(M);avisoOk(`Esta solicitud ya se había enviado: es la ${y}.`);return y;}}
+ M.intentos=[...prev,nueva.f];guardarBorr();let vivo=true;const f=nueva.f,envio=crearSol(nueva,()=>vivo);
+ EN_VUELO[f]=envio.catch(()=>null).finally(()=>{delete EN_VUELO[f];});
+ try{const id=await limite(envio,45000);finSol(M);return id;}catch(e){vivo=false;throw e;}}
 function finSol(M){M.enviada=true;if(N===M)borrarBorr();}
 function falloSol(e){if(esRed(e)){redMal();guardarBorr();alert('No hay conexión: la solicitud NO se ha enviado.\n\nQueda guardada como borrador en este dispositivo. Cuando vuelva la cobertura, pulsa «Enviar a Compras».');}
  else alert('No se ha podido enviar: '+FB.errorTxt(e));}
-function cerrarSesion(){const n=Object.keys(PEND).length,b=!!leerBorr(),que=[n&&'cambios sin enviar',b&&'una solicitud a medias'].filter(Boolean).join(' y ');
+async function cerrarSesion(){
+ if(ES_CMP&&!sinRed()&&SOL.some(s=>sucia(s)&&!enCorr(s))){guardar();await limite(COLA,4000).catch(()=>{});}      // lo recién escrito se guarda antes de preguntar
+ const n=Object.keys(PEND).length,b=!!leerBorr(),que=[n&&'cambios sin enviar',CORR&&'una corrección sin enviar ('+CORR.id+')',!n&&!CORR&&sinGuardar()&&'una respuesta o un mensaje sin guardar',b&&'una solicitud a medias'].filter(Boolean).join(' y ');
  if(!confirm((que?`ATENCIÓN: tienes ${que}. Si cierras sesión se pierde.\n\n`:'')+'¿Cerrar sesión en este dispositivo? También se cierra en el Rutero Comercial y en Pedidos.'))return;
- Object.keys(PEND).forEach(k=>delete PEND[k]);if(N)N.enviada=true;ponLocal(kPend(),null);ponLocal(kBorr(),null);FB.salir();}
+ SALIENDO=true;Object.keys(PEND).forEach(k=>delete PEND[k]);if(N)N.enviada=true;ponLocal(kPend(),null);ponLocal(kBorr(),null);FB.salir();}
 // Al abrir sin cobertura: no se cierra la sesión, se espera
-function sinRedInicio(){$('#pLogin').style.display='none';const c=$('#pCarga');c.style.display='block';
- c.innerHTML='<div class="aviso amb">📡 <b style="color:inherit">Sin conexión.</b> No se han podido cargar tus datos. Lo que tuvieras pendiente sigue guardado en este dispositivo.<br><button class="btn peq" style="margin-top:8px" onclick="FB.reintentar()">Reintentar</button></div>';}
+function sinRedInicio(sinCopia){$('#pLogin').style.display='none';const c=$('#pCarga');c.style.display='block';
+ c.innerHTML='<div class="aviso amb">📡 <b style="color:inherit">Sin conexión.</b> No se han podido cargar tus datos.'+(sinCopia?'':' Lo que tuvieras pendiente sigue guardado en este dispositivo.')+'<br><button class="btn peq" style="margin-top:8px" onclick="FB.reintentar()">Reintentar</button></div>';}
 
 // ---------- v3.6 (Rossy, 28/12/2026): margen por grupo estadístico, consulta de LN, IVA de la referencia y corrección de la respuesta ----------
 // Precio de referencia: solo se compara con nuestro PV (sin IVA) si se sabe si lleva IVA
@@ -813,7 +840,7 @@ function cargarGrupos(M5){const N4=SUBF;if(M5&&(M5.lista||[]).length)
 
 // Consulta de LN para Compras (cotizacionesLN/{id}, la escribe la VM): última compra, PV de la región y grupo. El precio de compra SIEMPRE lo escribe Compras
 const REFLN={};let LN_ID=null,LN_FIN=null;
-const artLN=l=>l.art||(l.r&&l.r.codLN)||'';
+const artLN=l=>propu(l)?l.r.codLN||'':l.art||(l.r&&l.r.codLN)||'';      // si Compras propone un artículo, el suyo
 const refLN=(s,i)=>{const d=REFLN[s.id],x=d&&d.lin&&d.lin[i];return x&&sinCeros(x.art)===sinCeros(artLN(s.lin[i]))?x:null;};
 function oirLN(id){if(!ES_CMP||LN_ID===id||!FB.oirLN)return;if(LN_FIN)LN_FIN();LN_ID=id;
  LN_FIN=FB.oirLN(id,d=>{if(REFLN[id]!==undefined&&est(d)===est(REFLN[id]))return;REFLN[id]=d;const p=document.querySelector('.pant.on');if(ABIERTA===id&&p&&p.id==='p-resp')conservar(()=>verResp(id));});}
@@ -856,23 +883,33 @@ const htmlCorr=s=>`<div class="sec"><div class="tit">Enviar la corrección</div>
  <div class="fila"><button class="btn" onclick="dejarCorr('${s.id}')">Cancelar</button><button class="btn prim" onclick="enviarCot('${s.id}')">Enviar corrección →</button></div></div>`;
 // Se compara con lo último que hay en el servidor, no con lo que había al empezar: otra persona de Compras puede haberla corregido entretanto
 const fotoI=r=>est([fotoR(r),r.pc??null,r.sf||'',r.prov||'',r.prop||'']);
-function cerrarCorr(s,I){const B=deDoc(s.id,BASE[s.id],COSTE[s.id]),mot=CORR.mot.trim(),f=new Date().toISOString(),ant=[],T=[];let sube=false;
+function cerrarCorr(s,I){
+ if(sinRed()){alert('No hay conexión: la corrección NO se ha enviado.\n\nNo cierres la app y vuelve a pulsar «Enviar corrección» cuando vuelva la conexión.');return;}
+ const B=deDoc(s.id,BASE[s.id],COSTE[s.id]),mot=CORR.mot.trim(),f=new Date().toISOString(),ant=[],T=[];let sube=false;
+ // Si se propone otro artículo, el alta anterior en LN ya no vale; si solo cambia el texto, se pregunta (29/12/2026)
+ const cam=(i,k)=>{const r=s.lin[i].r||{},v=(B.lin[i]||{}).r||{};return kp(r[k])!==kp(v[k]);};
+ I.forEach(i=>{const l=s.lin[i];if(!l.altaLN||!propu(l))return;const cod=kp(l.r.codLN);
+  if((cam(i,'codLN')&&cod!==l.altaLN)||(cam(i,'prop')&&cod!==l.altaLN&&!confirm(`${nomArt(l)}: ya se dio de alta en LN un artículo con el código ${l.altaLN}.\n\n¿Sigue siendo ese? Si es otro, pulsa «Cancelar»: se quita ese código y, si hace falta, se pedirá el alta.`))){
+   s.hist.push([f,`El alta en LN ${l.altaLN} ya no vale: se propone otro artículo`]);delete l.altaLN;delete l.chk;}});
  s.lin.forEach((l,i)=>{if(!I.includes(i)&&B.lin[i]&&B.lin[i].r)l.r=B.lin[i].r;});       // lo que ya no se puede corregir (vendido o perdido entretanto) se queda como estaba
  I.forEach(i=>{const l=s.lin[i],r=l.r,v=(B.lin[i]||{}).r;if(!r||!v)return;if(r.mg==null&&conPrecio(s,l))r.mg=margen(r.sf)??null;delete r.auto;
   if(fotoI(r)!==fotoI(v)){l.ok={por:ME.cmp.nom,f};delete l.chk;}      // las comprobaciones del alta en LN se repiten con los datos nuevos
   if(fotoR(r)===fotoR(v))return;
-  const p0=pvFin(v),p1=pvFin(r);ant.push({i,pv:p0??null,un:v.un||'',plazo:String(v.plazo??''),valid:v.valid||'',txt:v.txt||''});if(p0!==p1){sube=true;T.push(`${l.desc}: PV ${eur(p0)} → ${eur(p1)}`);}});
+  const p0=pvFin(v),p1=pvFin(r);ant.push({i,pv:p0??null,un:v.un||'',plazo:String(v.plazo??''),valid:v.valid||'',txt:v.txt||'',prop:v.conPrecio?v.prop||'':'',cod:v.codLN||''});if(p0!==p1){sube=true;T.push(`${l.desc}: PV ${eur(p0)} → ${eur(p1)}`);}});
  const tte=fotoTte(s)!==fotoTte(B);
  if(ant.length||tte){s.corr=[...(s.corr||[]),{f,por:ME.cmp.nom,mot,ant,tte}];s.hist.push([f,`Respuesta corregida por ${ME.cmp.nom}: ${mot}${T.length?'. '+T.join('; '):''}${tte?'. Cambia el transporte':''}`]);
   if(s.estado==='Aceptada'&&(sube||tte)){s.estado='Cotizada';s.hist.push([f,'El cliente tiene que volver a aceptarla: ha cambiado el precio']);}
   else if(['Cotizada','Respondida'].includes(s.estado))s.estado=s.lin.some(l=>conPrecio(s,l))?'Cotizada':'Respondida';}
  else s.hist.push([f,`${ME.cmp.nom} revisa la respuesta. No cambia nada para quien la pidió: ${mot}`]);
- CORR=null;verResp(s.id);window.scrollTo(0,0);avisoOk(ant.length||tte?`${s.id}: corrección enviada. ${s.sol} recibirá el aviso por correo.`:`${s.id}: guardado. No cambia nada para quien la pidió, así que no se le avisa.`);}
+ const id=s.id,sol=s.sol;CORR=null;$('#avisoErr').style.display='none';verResp(id);window.scrollTo(0,0);       // verResp la guarda: el mensaje espera a que esté en el servidor (29/12)
+ COLA.then(()=>{if(((BASE[id]||{}).hist||[]).some(h=>h.f===f))avisoOk(ant.length||tte?`${id}: corrección enviada. ${sol} recibirá el aviso por correo.`:`${id}: guardado. No cambia nada para quien la pidió, así que no se le avisa.`);
+  else if(PEND[id])avisoError(`${id}: la corrección todavía NO se ha enviado. No cierres la app: saldrá sola cuando vuelva la conexión.`);});}
 // Antes y ahora de la última corrección o, en el correo, de todas las que aún no se habían avisado (desde la j). Solo precio de venta: nunca el de compra
 const corrDe=(s,j)=>(s.corr||[]).slice(j==null?-1:j);
 function tablaCorr(s,j){const F=[],A={};corrDe(s,j).forEach(C=>(C.ant||[]).forEach(a=>{A[a.i]=A[a.i]||a;}));
  Object.values(A).forEach(a=>{const l=s.lin[a.i],r=(l&&l.r)||{};if(!l)return;const d=esc(l.desc),mas=(t,x,y)=>{if(x!==y)F.push([d,t,x,y]);};
   const p=(v,u)=>v==null?'—':eur(v)+(u?' / '+esc(u):'');mas('Precio de venta sin IVA',p(a.pv,a.un),conPrecio(s,l)?p(pvFin(r),r.un):'—');if(conPrecio(s,l)||a.pv!=null){mas('Plazo',a.plazo?esc(plz(a.plazo)):'—',r.plazo!==''&&r.plazo!=null?esc(plz(r.plazo)):'—');mas('Válido hasta',a.valid?fmtL(a.valid):'—',r.valid?fmtL(r.valid):'—');}
+  if('prop' in a){const q=(n,c)=>[n,c&&'código LN '+c].filter(Boolean).join(' · ')||'—';mas('Artículo propuesto',esc(q(a.prop,a.cod)),esc(q(r.conPrecio?r.prop||'':'',r.codLN||'')));}
   if((a.txt||'')!==(r.txt||''))F.push([d,'Respuesta',esc(a.txt||'—'),esc(r.txt||'—')]);});
  return F.length?`<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:13px"><tr>${['Artículo','Qué cambia','Antes','Ahora'].map(thE).join('')}</tr>${F.map(x=>`<tr>${tdE(x[0])}${tdE(x[1])}${tdE('<s>'+x[2]+'</s>')}${tdE('<b>'+x[3]+'</b>')}</tr>`).join('')}</table></div>`:'';}
 const ultCorr=s=>(s.corr||[]).at(-1);
@@ -911,7 +948,7 @@ async function eligeAdj(files,ya){const L=[],mal=[];
  if(mal.length)alert('No se ha podido añadir:\n\n'+mal.join('\n'));return L;}
 // En la solicitud nueva: se guardan en memoria y se suben al enviar
 // De una en una: mientras se preparan (reducir una foto tarda) no se deja enviar, para que no se quede ninguna fuera
-async function ponAdjN(inp){const M=N,F=[...inp.files];inp.value='';if(!F.length||M.enviada)return;M.prep=(M.prep||0)+1;if(N===M)pintarAdjN();
+async function ponAdjN(inp){const M=N,F=[...inp.files];inp.value='';if(!F.length)return;if(M.enviada){alert('La solicitud ya se ha enviado. Para añadir otro archivo, ábrela y pulsa «Añadir archivo».');return;}M.prep=(M.prep||0)+1;if(N===M)pintarAdjN();
  M.colaAdj=(M.colaAdj||Promise.resolve()).then(async()=>{try{const L=await eligeAdj(F,M.adj||[]);M.adj=[...(M.adj||[]),...L];}finally{M.prep--;if(N===M)pintarAdjN();}});await M.colaAdj;}
 function quitaAdjN(i){if(N.enviada)return;N.adj.splice(i,1);pintarAdjN();}
 function pintarAdjN(){const L=(N&&N.adj)||[];$('#lAdj').innerHTML=L.map((a,i)=>`<div style="font-size:13px;padding:4px 0">📎 <b>${esc(a.n)}</b> · ${tamTxt(a.u.length)} ${N.enviada?'':`<button class="x" type="button" onclick="quitaAdjN(${i})">Quitar</button>`}</div>`).join('')+(N&&N.prep?'<div style="font-size:13px;padding:4px 0;color:var(--gris)">⏳ Preparando el archivo…</div>':'');}
@@ -919,11 +956,15 @@ function pintarAdjN(){const L=(N&&N.adj)||[];$('#lAdj').innerHTML=L.map((a,i)=>`
 let SUBE=0;window.addEventListener('beforeunload',e=>{if(SUBE){e.preventDefault();e.returnValue='';}});
 async function subirAdj(id,a,por){const k=Date.now().toString(36)+Math.random().toString(36).slice(2,8).padEnd(6,'0'),p=Math.ceil(a.u.length/ADJ.TROZO);
  for(let n=0;n<p;n++)await limite(FB.subirParte(id,k,n,a.u.slice(n*ADJ.TROZO,(n+1)*ADJ.TROZO)),60000);
- const f=new Date().toISOString();await limite(FB.actualizar(id,d=>({adj:[...(d.adj||[]),{id:k,n:a.n,t:a.t,b:a.u.length,p,f,por:por||''}],act:f})),20000);}
+ const f=new Date().toISOString();let vivo=true;
+ // Si el intento anterior acabó llegando tarde, el archivo ya está: no se añade otra vez (29/12/2026)
+ try{await limite(FB.actualizar(id,d=>{if(!vivo)throw errRed();if((d.adj||[]).some(x=>x.n===a.n&&x.b===a.u.length&&x.t===a.t))return null;
+  return {adj:[...(d.adj||[]),{id:k,n:a.n,t:a.t,b:a.u.length,p,f,por:por||''}],act:f};}),20000);}finally{vivo=false;}}
 // Sube uno a uno; devuelve los que no han podido subir (la solicitud ya está enviada)
 async function subirAdjs(id,L,por,bt){const mal=[];SUBE++;try{for(let i=0;i<L.length;i++){if(bt)bt.textContent=`Subiendo ${i+1} de ${L.length}…`;try{await subirAdj(id,L[i],por);}catch(e){console.error('adjunto',e);if(esRed(e))redMal();mal.push(L[i].n);}}}finally{SUBE--;}return mal;}
 // Al acabar solo se vuelve al inicio si quien pide sigue en esa pantalla: puede haber empezado otra cosa mientras subía
-async function trasEnviar(id,M,quien,bt){const L=[...(M.adj||[])];if(L.length){if(N===M)pintarAdjN();avisoError(`${id}: enviada. Subiendo ${L.length===1?'el archivo':'los archivos'}: no cierres la app todavía.`);}
+async function trasEnviar(id,M,quien,bt){if(M.colaAdj)await M.colaAdj;       // lo añadido mientras se enviaba también va
+ const L=[...(M.adj||[])];if(L.length){if(N===M)pintarAdjN();avisoError(`${id}: enviada. Subiendo ${L.length===1?'el archivo':'los archivos'}: no cierres la app todavía.`);}
  const mal=await subirAdjs(id,L,quien,bt);M.adj=[];if(L.length)$('#avisoErr').style.display='none';
  if(N===M&&$('#p-nueva').classList.contains('on'))enviada(id);else if(!mal.length)avisoOk(`${id}: solicitud enviada a Compras${L.length?' con sus archivos':''}.`);
  if(mal.length)avisoError(`${id} se ha enviado, pero sin ${mal.length===1?'este archivo':'estos archivos'}: ${mal.join(', ')}. Ábrela y vuelve a añadirlo${mal.length===1?'':'s'} con «Añadir archivo».`);}
@@ -1032,8 +1073,8 @@ function refTxt(l){return l.pref?`<div class="refv">💶 Precio de referencia: <
 function quitarLinea(i){N.lin.splice(i,1);if(!N.lin.length)N.lin.push({});pintarLineas();}
 let PROV=[];
 function buscarRef(ref,prov){const q=(ref||'').trim().toLowerCase();if(q.length<3)return null;const L=prov?refsDe(prov):Object.values(REFS).flat();return alCAT((L||[]).find(a=>a.r.toLowerCase()===q))||null;}
-function usarArt(i,c,porRef){const a=CAT.find(x=>x.c===c);const l=N.lin[i];Object.assign(l,{art:a.c,desc:a.d,uni:a.u,prov:a.p,ref:a.r,porRef:!!porRef,provNuevo:false});pintarLineas();}
-function quitarArt(i){N.lin[i]={};pintarLineas();}
+function usarArt(i,c,porRef){const a=CAT.find(x=>x.c===c);const l=N.lin[i],C=N.tipo==='C';Object.assign(l,C?{artD:a.d}:{desc:a.d},{art:a.c,uni:C&&l.uni||a.u,prov:C&&!a.p?l.prov||'':a.p,ref:C&&!a.r?l.ref||'':a.r,porRef:!!porRef,provNuevo:false});pintarLineas();}
+function quitarArt(i){if(N.tipo==='C')['art','artD','porRef'].forEach(k=>delete N.lin[i][k]);else N.lin[i]={};pintarLineas();}
 function htmlExistente(l,i){const a=CAT.find(x=>x.c===l.art)||{c:l.art,d:l.desc,p:l.prov||'',r:l.ref||'',e:'',u:l.uni||''};
  return `<div class="aviso verde" style="margin:6px 0">✔ ${l.porRef?'Ya existe en LN (encontrado por la referencia o el EAN)':'Artículo de LN'}: <b>${esc(a.c)}</b> ${esc(a.d)}<br><small>${[a.p,a.r&&'ref. '+a.r,a.e&&'EAN '+a.e,a.u&&'unidad: '+a.u].filter(Boolean).map(esc).join(' · ')}</small> <button class="x" onclick="quitarArt(${i})">Cambiar</button></div>
  <label class="l">Motivo <span class="ob">*</span></label><select class="i f" data-k="mot" data-o="ob"><option value="">Elige…</option>${['Actualizar precio','Precio por volumen'].map(m=>`<option ${l.mot===m?'selected':''}>${m}</option>`).join('')}</select>
@@ -1055,10 +1096,11 @@ function htmlBuscar(l,i){
 function pintarLineas(){
  $('#lineas').innerHTML=N.lin.map((l,i)=>{
   let h=`<div class="linea" data-i="${i}"><div class="lcab">Artículo ${i+1}${N.lin.length>1?`<button class="x" onclick="quitarLinea(${i})">Quitar</button>`:''}</div>`;
-  if(l.art)h+=htmlExistente(l,i);
+  if(l.art&&N.tipo!=='C')h+=htmlExistente(l,i);
   else if(N.tipo==='A')h+=htmlBuscar(l,i);
   else{
-   h+='<div class="gcampos">'+camposLinea().map(([k,t,o])=>{const lab=`<label class="l">${esc(t)} ${o==='ob'?'<span class="ob">*</span>':o==='na'?'<span class="na">◆ si lo sabes</span>':''}</label>`;
+   if(l.art)h+=`<div class="aviso verde" style="margin:6px 0">✔ Pregunta sobre el artículo de LN <b>${esc(l.art)}</b> ${esc(l.artD||'')}<br><small>${[l.prov,l.ref&&'ref. '+l.ref].filter(Boolean).map(esc).join(' · ')}</small> <button class="x" onclick="quitarArt(${i})">Quitar</button></div>`;
+   h+='<div class="gcampos">'+camposLinea().filter(x=>!l.art||!['prov','ref','ean'].includes(x[0])).map(([k,t,o])=>{const lab=`<label class="l">${esc(t)} ${o==='ob'?'<span class="ob">*</span>':o==='na'?'<span class="na">◆ si lo sabes</span>':''}</label>`;
     if(k==='prov')return lab+`<input class="i provi" data-o="${o}" value="${esc(l.prov)}" placeholder="Busca entre los proveedores de LN" autocomplete="off"><ul class="res" id="pres${i}" style="display:none"></ul><div id="hprov${i}">${hintProv(l)}</div>`;
     if(k==='ref')return lab+`<input class="i f refi" data-k="ref" data-o="${o}" value="${esc(l.ref)}" autocomplete="off"><div id="href${i}">${hintRef(l,i)}</div>`;
     if(k==='ean')return lab+`<input class="i f" data-k="ean" data-o="${o}" value="${esc(l.ean)}" inputmode="numeric" autocomplete="off"><div id="hean${i}">${hintEan(l,i)}</div>`;
@@ -1124,7 +1166,7 @@ const comCorreo=s=>comIni(s)?cajaTxt('Comentario de '+esc(s.sol),comIni(s)):'';
 function correoSol(s){return {para:respS(s)+' · Compras',resp:paraSol(s),asunto:`[Cotizaciones] ${s.der?(s.der.per?'Asignada a ti · ':'Derivada · '):''}${s.id} · ${SECC[s.secc]} · ${s.cli}`,
  html:marcoCorreo((s.der?(s.der.per?'Te asignan la solicitud ':'Solicitud derivada '):'Nueva solicitud ')+esc(s.id),`${s.der?`<div style="background:#fff4d6;color:#6b4a00;border-radius:8px;padding:8px 12px;margin:0 0 10px">↪ <b>Te la ${s.der.per?'asigna':'deriva'} ${esc(s.der.por)}</b>${s.der.per?'. Antes la llevaba ':', desde '}${esc(s.der.de)}${s.der.nota?`.<br>Nota: ${esc(s.der.nota)}`:'.'}</div>`:''}<p style="margin:0 0 8px"><b>${esc(s.sol)}</b> (${esc(s.tienda)}) pide: <b>${esc(TIPO[s.tipo])}</b></p>
   <table style="border-collapse:collapse"><tr>${cel('Necesaria el',fmtL(s.nec),'#E0001B')}${cel('Cliente',esc(s.cli))}${cel('Entrega',esc(s.ent)+(s.grua?' · con grúa':'')+(s.cam?' · '+esc(s.cam):''))}</tr></table>${s.dir?`<p style="margin:8px 0 0">Dirección: ${esc(s.dir)}</p>`:''}
-  <ul style="margin:10px 0;padding-left:18px">${s.lin.map(l=>`<li style="margin-bottom:6px"><b>${esc(l.desc)}</b>${l.cant?' · '+esc(l.cant)+' '+esc(l.uni||''):''}${refCorreo(l)}</li>`).join('')}</ul>${comCorreo(s)}${adjCorreo(s)}`)};}
+  <ul style="margin:10px 0;padding-left:18px">${s.lin.map(l=>`<li style="margin-bottom:6px"><b>${esc(l.desc)}</b>${l.artD?` · sobre ${esc(l.art)} ${esc(l.artD)}`:''}${l.cant?' · '+esc(l.cant)+' '+esc(l.uni||''):''}${refCorreo(l)}</li>`).join('')}</ul>${comCorreo(s)}${adjCorreo(s)}`)};}
 function correoResp(s,desde){const soloTxt=s.estado==='Respondida';return {para:paraSol(s),resp:respS(s),asunto:`[Cotizaciones] ${s.id} ${soloTxt?'respondida':'cotizada'} · ${s.cli}`,
  html:marcoCorreo(`${esc(s.id)} ${soloTxt?'respondida':'cotizada'}`,`<p style="margin:0 0 8px">Compras ha contestado tu solicitud de <b>${esc(s.cli)}</b>.</p>`+s.lin.map(lineaCorreo(s)).join('')+(conP(s).length?`<p style="margin:16px 0 6px;font-size:15px;color:#003880"><b>Transporte</b></p>${resumenTte(s)}`:'')+(desde==null?[]:s.msgs.slice(desde).filter(m=>m[3]==='c')).map(m=>cajaTxt('Mensaje de '+esc(m[0]),m[2])).join(''))};}
 function correoDer(s){if(s.der.per)return {para:paraSol(s),resp:respS(s),asunto:`[Cotizaciones] ${s.id} · ahora la lleva ${respS(s)} · ${s.cli}`,
@@ -1148,7 +1190,7 @@ const cabCorreo=c=>`<p style="font-size:12.5px;color:#646568;margin:0 0 8px">De:
 function verAviso(k,id,j){const s=SOL.find(x=>x.id===id);$('#maTxt').innerHTML=cabCorreo(k==='derA'?correoDerA(s,j):k==='derAS'?correoDerAS(s,j):k==='corr'?correoCorr(s):k==='parc'?correoParc(s):k==='sol'?correoSol(s):k==='of'?correoOf(s):k==='der'?correoDer(s):correoResp(s))+'<p style="font-size:12px;color:#646568">Vista previa del correo que envía el sistema desde retail@bigmat.biz.</p>';$('#mAviso').classList.add('on');}
 
 // ---------- detalle (comercial) ----------
-function lineaTexto(l){return [l.art||l.altaLN,l.prov,l.ref,l.ean&&('EAN '+l.ean),l.mod,l.med,l.form,l.plazo&&('plazo '+l.plazo),l.prio&&('prioridad '+l.prio.toLowerCase()),l.mot,l.vol&&('compra: '+l.vol),l.provNuevo&&'⚠ proveedor no dado de alta en LN',l.porRef&&'encontrado en LN por referencia o EAN'].filter(Boolean).map(esc).join(' · ');}
+function lineaTexto(l){return [l.art||l.altaLN,l.artD,l.prov,l.ref,l.ean&&('EAN '+l.ean),l.mod,l.med,l.form,l.plazo&&('plazo '+l.plazo),l.prio&&('prioridad '+l.prio.toLowerCase()),l.mot,l.vol&&('compra: '+l.vol),l.provNuevo&&'⚠ proveedor no dado de alta en LN',l.porRef&&'encontrado en LN por referencia o EAN'].filter(Boolean).map(esc).join(' · ');}
 function cabeceraSol(s){return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(s.id)} · ${esc(TIPO[s.tipo])} · ${esc(seccS(s))}</b><span class="chip ${CHIP[s.estado]}">${esc(s.estado)}</span></div>
  <small>${esc(s.cli)}${s.cliCod?' ('+esc(s.cliCod)+')':''}${s.cliNuevo?' · ◆ cliente sin alta en LN':''}${s.obra?' · '+esc(s.obra):''}${s.obraCod?' ('+esc(s.obraCod)+')':(s.obra&&s.ent==='Entrega en obra'&&s.obraCod===''?' · obra nueva':'')}<br>Solicita ${esc(s.sol)} · necesario el ${fmtL(s.nec)} · ${esc(s.ent)}${s.dir?' ('+esc(s.dir)+')':''}${s.grua?' · <b style="color:inherit">con grúa</b>':''}${s.cam?' · transporte: '+esc(s.cam):''}</small></div>`;}
 function hiloHtml(s,yo,ver){return `<div class="tit">Mensajes</div>${s.msgs.length?s.msgs.map((m,i)=>`<div class="msg ${m[0]===yo?'yo':'otro'}"><small>${esc(m[0])} · ${fmtF(m[1])}</small>${esc(m[2])} ${tagPend(s.id,i)}</div>`).join(''):'<div class="vacio">Sin mensajes.</div>'}${ver?'':`
@@ -1224,7 +1266,7 @@ const filtradas=keys=>SOL.filter(s=>(YO.rol!=='supervision'||YO.cats.includes(s.
 function kpi(v,n,info){return `<div class="kpi"><div class="v">${v}</div><div class="n">${n}<button class="info" data-i="${esc(info)}">i</button></div></div>`;}
 
 // ---------- compras: bandeja ----------
-function verBandeja(){const nP=SOL.filter(s=>['Enviada','En Compras'].includes(s.estado)).length;document.title=`(${nP}) Cotizaciones`;cabDer(`<span class="chip r" style="font-size:13px" title="Solicitudes por atender">🔔 ${nP}</span>${YO.email===SOLO_NOTAS?`<button class="volver" onclick="verCorreo()">¿Cómo se entera Compras?</button>`:""}`);$('#avDer').innerHTML='';mostrar('p-bandeja');pintarFiltros($('#filtrosC'),['secc','resp','estado','tipo','der'],verBandeja);
+function verBandeja(){revisarCaducadas();const nP=SOL.filter(s=>['Enviada','En Compras'].includes(s.estado)).length;document.title=`(${nP}) Cotizaciones`;cabDer(`<span class="chip r" style="font-size:13px" title="Solicitudes por atender">🔔 ${nP}</span>${YO.email===SOLO_NOTAS?`<button class="volver" onclick="verCorreo()">¿Cómo se entera Compras?</button>`:""}`);$('#avDer').innerHTML='';mostrar('p-bandeja');pintarFiltros($('#filtrosC'),['secc','resp','estado','tipo','der'],verBandeja);
  const L=filtradas(['secc','resp','estado','tipo','der']);const pend=L.filter(s=>['Enviada','En Compras'].includes(s.estado));
  const resp=L.filter(s=>s.hist.some(h=>/^(Cotizada|Respondida)/.test(h[1])));
  const tm=resp.length?resp.reduce((a,s)=>{const h=s.hist.find(h=>/^(Cotizada|Respondida)/.test(h[1]));return a+(new Date(h[0])-new Date(s.f))/864e5;},0)/resp.length:null;
@@ -1263,7 +1305,7 @@ function verResp(id){ABIERTA=id;oirLN(id);const s=SOL.find(x=>x.id===id);if(!s)r
    <div style="${s.tipo==='C'&&!r.conPrecio?'display:none':''}"><div class="priv"><div class="ptit">🔒 Solo lo ven Compras, ${VEN_PC.join(' y ')} · el solicitante no ve este bloque</div>
    <div class="resp">
     <div class="w2"><label class="l">Proveedor</label><input class="i r" data-k="prov" list="dlProv" autocomplete="off" placeholder="Escribe y elige de la lista" value="${esc(r.prov)}" ${dis}></div>
-    <div><label class="l">Precio compra neto, sin IVA<button type="button" class="info" data-i="Lo que nos cobra el proveedor por esta cotización, con todos los descuentos y sin IVA. Escríbelo tú: la app no lo rellena. No pongas el PV de LN: es el precio de venta.">i</button></label><input class="i r" data-k="pc" type="number" step="0.001" value="${r.pc??''}" ${dis}></div>
+    <div><label class="l">Precio compra neto, sin IVA<button type="button" class="info" data-i="Lo que nos cobra el proveedor por esta cotización, con todos los descuentos y sin IVA. Escríbelo tú: la app no lo rellena. No pongas el PV de LN: es el precio de venta.">i</button></label><input class="i r" data-k="pc" type="number" step="0.001" value="${esc(r.pc??'')}" ${dis}></div>
     <div><label class="l">Unidad</label>${selUn('r','un',r.un,dis)}</div>
     <div class="w2"><label class="l">Grupo del artículo<button type="button" class="info" data-i="Grupo estadístico de LN (nivel 5): decide el margen del PV sugerido. En los artículos de LN se pone solo; en los nuevos, escribe una palabra (tubo, ventana, taladro…) o el código, y elige de la lista.">i</button></label><input class="i r" data-k="sf" list="dlSf" autocomplete="off" placeholder="Escribe y elige de la lista" value="${esc(r.sf)}" ${dis}></div>
     <div><label class="l">Plazo (días hábiles)</label><input class="i r" data-k="plazo" type="number" min="0" step="1" value="${esc(r.plazo)}" ${dis}></div>
@@ -1283,7 +1325,7 @@ function verResp(id){ABIERTA=id;oirLN(id);const s=SOL.find(x=>x.id===id);if(!s)r
  if(!corr)h+=`<div class="sec">${hiloHtml(s,ME.cmp.nom)}</div>`;
  $('#p-resp').innerHTML=h;if(mira){mostrar('p-resp');return;}pintarTte(s,edit);mostrar('p-resp');
  s.lin.forEach((l,i)=>{pintarPV(s,i,edit&&!fijo(s,l));pintarVal(s,i);});pintarAlta(s);
- document.querySelectorAll('#p-resp .r').forEach(el=>el.oninput=el.onchange=()=>{const i=+el.closest('.card').dataset.i,k=el.dataset.k,ant=kp(s.lin[i].r.prov);s.lin[i].r[k]=k==='pc'?(el.value===''?null:+el.value):el.value;if(k==='valid')delete s.lin[i].r.auto;if(k==='sf')delete s.lin[i].r.mg;if(k==='prov')cambiaProv(s,ant,kp(el.value),edit);pintarPV(s,i,edit);pintarVal(s,i);});}
+ document.querySelectorAll('#p-resp .r').forEach(el=>el.oninput=el.onchange=()=>{const i=+el.closest('.card').dataset.i,k=el.dataset.k,ant=kp(s.lin[i].r.prov);if(k==='codLN'&&el.value!==s.lin[i].r.codLN){const x=refLN(s,i),g=x&&grupoLN(x.n5),e=el.closest('.card').querySelector('[data-k=sf]');if(g&&s.lin[i].r.sf===g.n){s.lin[i].r.sf='';delete s.lin[i].r.mg;if(e)e.value='';}}s.lin[i].r[k]=k==='pc'?(el.value===''?null:+el.value):el.value;if(k==='valid')delete s.lin[i].r.auto;if(k==='sf')delete s.lin[i].r.mg;if(k==='prov')cambiaProv(s,ant,kp(el.value),edit);pintarPV(s,i,edit);pintarVal(s,i);});}
 // Si se corrige el nombre del proveedor, su transporte va con él
 function cambiaProv(s,a,n,edit){if(a!==n&&s.tte&&s.tte[a]&&!provsDe(s).includes(a)){if(!s.tte[n])s.tte[n]=s.tte[a];delete s.tte[a];}pintarTte(s,edit);}
 const totTte=t=>detTte(t)?`${detTte(t)} = <b>${eur(impTte(t))}</b>`:'';
@@ -1368,13 +1410,16 @@ function chkAlta(id,i,j,v){const s=SOL.find(x=>x.id===id);s.lin[i].chk[j]=v;guar
 function hechaAlta(id,i){const s=SOL.find(x=>x.id===id),v=$('#cAlta'+i).value.trim();if(!marcar($('#cAlta'+i),/^\d{1,9}$/.test(v)))return;s.lin[i].altaLN=v;s.hist.push([hoy.toISOString(),'Alta en LN hecha: '+v]);if(trasAlta(s))s.hist.push([hoy.toISOString(),'Aviso a '+s.sol+': ya puede hacer la oferta']);verResp(id);}
 function pintarPV(s,i,edit){const r=s.lin[i].r,m=r.mg??margen(r.sf),sug=pvSug(r);const box=$('#pv'+i);
  const info=`Precio de compra ${eur(r.pc)} ÷ (1 − ${m!=null?pct(m):'margen'}) = ${eur(sug)}. Margen % medio del grupo «${r.sf||'—'}»: Mrg.CoP.Act ÷ Vta.Act, cubo PLATAFORMA_VENTAS, Nivel5 Venta, últimos 12 meses cerrados, todas las tiendas. Si el grupo vende menos de 20.000 € o su margen está fuera del 5–50 %, se usa el de su nivel 4 y, si tampoco vale, el de su sección. ${sfTxt(r.sf)}`;
- box.innerHTML=`<span>Margen del grupo<br><b style="color:#1a1a2e;font-size:14px">${m!=null?pct(m):'—'}</b>${sfDe(r.sf)?`<br><small style="color:var(--nar)">${sfDe(r.sf)}</small>`:''}</span>
+ const hA=`<span>Margen del grupo<br><b style="color:#1a1a2e;font-size:14px">${m!=null?pct(m):'—'}</b>${sfDe(r.sf)?`<br><small style="color:var(--nar)">${sfDe(r.sf)}</small>`:''}</span>
   <span>PV sugerido, sin IVA<button class="info" data-i="${esc(info)}">i</button><br><b>${eur(sug)}</b></span>
-  <span>PV que se envía, sin IVA<br><input class="i" style="width:110px" type="number" step="0.01" id="pvf${i}" value="${r.pvf??''}" placeholder="${sug??''}" ${edit?'':'disabled'}></span>
-  <span style="flex:1;min-width:200px">Motivo si cambias el PV<br><input class="i" id="mot${i}" value="${esc(r.motivo)}" ${edit?'':'disabled'} placeholder="Obligatorio si es distinto del sugerido"></span>
-  ${r.pvf!=null&&sug?`<span class="chip ${r.pvf<sug?'a':'az'}">${r.pvf<sug?'▼':'▲'} ${pct(Math.abs(r.pvf/sug-1))} vs sugerido · margen real ${r.pc?pct(1-r.pc/r.pvf):'—'}</span>`:''}${cmpLN(s,i).h}${cmpRef(s.lin[i],r)}`;
+  `,hC=`<span>PV que se envía, sin IVA<br><input class="i" style="width:110px" type="number" step="0.01" id="pvf${i}" value="${esc(r.pvf??'')}" placeholder="${sug??''}" ${edit?'':'disabled'}></span>
+  <span style="flex:1;min-width:200px">Motivo si cambias el PV<br><input class="i" id="mot${i}" value="${esc(r.motivo)}" ${edit?'':'disabled'} placeholder="Obligatorio si es distinto del sugerido"></span>`,hB=`${r.pvf!=null&&sug?`<span class="chip ${r.pvf<sug?'a':'az'}">${r.pvf<sug?'▼':'▲'} ${pct(Math.abs(r.pvf/sug-1))} vs sugerido · margen real ${r.pc?pct(1-r.pc/r.pvf):'—'}</span>`:''}${cmpLN(s,i).h}${cmpRef(s.lin[i],r)}`;
+ const ya=box.querySelector('#pvf'+i),mm=box.querySelector('#mot'+i);
+ if(ya&&mm&&ya.disabled===!edit){box.querySelector('.pvA').innerHTML=hA;box.querySelector('.pvB').innerHTML=hB;ya.placeholder=sug??'';
+  if(document.activeElement!==ya)ya.value=r.pvf??'';if(document.activeElement!==mm)mm.value=r.motivo||'';}
+ else box.innerHTML=`<span class="pvA" style="display:contents">${hA}</span>${hC}<span class="pvB" style="display:contents">${hB}</span>`;
  const pf=$('#pvf'+i),mo=$('#mot'+i);
- pf.onchange=()=>{r.pvf=pf.value===''?null:+pf.value;pintarPV(s,i,edit);};mo.oninput=()=>{r.motivo=mo.value;};}
+ pf.oninput=pf.onchange=()=>{r.pvf=pf.value===''?null:+pf.value;pintarPV(s,i,edit);};mo.oninput=()=>{r.motivo=mo.value;};}
 function cmpRef(l,r){if(!l.pref||!(+l.pref>0))return '';const ref=refSin(l),pvE=pvFin(r);
  const u1=String(l.prefUn||'').trim().toLowerCase(),u2=String(r.un||'').trim().toLowerCase();
  const info=`Precio de referencia que indica quien pide (${l.prefOrig||'origen sin indicar'}${l.prefDet?': '+l.prefDet:''}). Diferencia = PV que se envía ÷ referencia − 1. Margen si igualas la referencia = 1 − precio de compra ÷ referencia. Todo sin IVA: si la referencia lo lleva, se le quita el 21 %. Solo se compara si la unidad es la misma y se sabe si lleva IVA.`;
@@ -1438,8 +1483,8 @@ function verCorreo(){cabDer('<button class="volver" onclick="verBandeja()">← B
 
 // ---------- dirección ----------
 const R_V=['Vendida','Vendida en parte'];
-function cuenta(X){const v=X.filter(s=>R_V.includes(s.estado)).length,p=X.filter(s=>s.estado==='Perdida').length,sr=X.filter(s=>s.estado==='Sin respuesta').length;
- return {v,p,sr,gan:v+p?v/(v+p):null,res:v+p+sr?(v+p)/(v+p+sr):null,eur:X.flatMap(s=>s.lin).reduce((a,l)=>a+(l.res&&l.res.e==='Vendido'?l.res.imp||0:0),0)};}
+function cuenta(X,k){const v=X.filter(s=>R_V.includes(s.estado)).length,p=X.filter(s=>s.estado==='Perdida').length,sr=X.filter(s=>s.estado==='Sin respuesta').length;
+ return {v,p,sr,gan:v+p?v/(v+p):null,res:v+p+sr?(v+p)/(v+p+sr):null,eur:X.flatMap(s=>k?s.lin.filter(l=>secL(s,l)===k):s.lin).reduce((a,l)=>a+(l.res&&l.res.e==='Vendido'?l.res.imp||0:0),0)};}
 const pc0=x=>x==null?'—':pct(x);
 const eur0=n=>n?Math.round(n).toLocaleString('es-ES',{useGrouping:'always'})+' €':'—';
 // Lista de dirección y supervisión: las que ya filtran las reglas y los filtros de arriba. Al pulsar, detalle de solo lectura
@@ -1462,8 +1507,9 @@ function verDir(){revisarCaducadas();cabDer('');mostrar('p-dir');const sup=null;
   +kpi(pc0(C.res),'Con resultado','(Vendidas + perdidas) ÷ (vendidas + perdidas + sin respuesta). Mide si los comerciales y las tiendas informan. No cuenta las que siguen abiertas.')
   +kpi(pc0(C.gan),'% vendidas','De las cotizaciones con resultado, cuántas acabaron en venta: (vendidas + vendidas en parte) ÷ (vendidas + vendidas en parte + perdidas). Cuenta cotizaciones, no euros. «Sin respuesta» no cuenta aquí: se ve en «Con resultado».')
   +kpi(eur0(C.eur),'€ vendidos','Importe de los pedidos de LN enlazados con las cotizaciones. Mientras no se lea de LN, el importe cotizado.');
- $('#tDir').innerHTML=Object.entries(SECC).filter(([k])=>F.secc.has(k)).map(([k,n])=>{const X=L.filter(s=>s.secc===k),c=cuenta(X);
-  return `<tr><td>${esc(n)}</td><td class="n">${X.length}</td><td class="n">${X.filter(s=>!CERR.includes(s.estado)).length}</td><td class="n">${X.filter(fuera).length}</td><td class="n">${X.filter(s=>CERR.includes(s.estado)).length}</td><td class="n">${c.v}</td><td class="n">${c.p}</td><td class="n">${c.sr}</td><td class="n">${pc0(c.gan)}</td><td class="n">${eur0(c.eur)}</td></tr>`;}).join('');
+ {const n=L.filter(s=>new Set(grupos(s).map(g=>g.k)).size>1).length;$('#nDir').textContent=n?`${n===1?'1 solicitud está repartida':n+' solicitudes están repartidas'} entre varias secciones y cuenta${n===1?'':'n'} en cada una: por eso la suma de la tabla puede ser mayor que el total de arriba.`:'';}
+ $('#tDir').innerHTML=Object.entries(SECC).filter(([k])=>F.secc.has(k)).map(([k,n])=>{const X=L.filter(s=>grupos(s).some(g=>g.k===k)),c=cuenta(X,k),falta=s=>!CERR.includes(s.estado)&&grupos(s).some(g=>g.k===k&&!g.ok);
+  return `<tr><td>${esc(n)}</td><td class="n">${X.length}</td><td class="n">${X.filter(falta).length}</td><td class="n">${X.filter(s=>falta(s)&&fuera(s)).length}</td><td class="n">${X.filter(s=>!falta(s)).length}</td><td class="n">${c.v}</td><td class="n">${c.p}</td><td class="n">${c.sr}</td><td class="n">${pc0(c.gan)}</td><td class="n">${eur0(c.eur)}</td></tr>`;}).join('');
  const G={};L.filter(s=>CERR.includes(s.estado)&&conP(s).length).forEach(s=>(G[[REG[s.tienda],s.tienda,s.sol].join('|')]??=[]).push(s));
  $('#tSol').innerHTML=Object.entries(G).sort((a,b)=>a[0].localeCompare(b[0])).map(([k,X])=>{const [r,ti,so]=k.split('|'),c=cuenta(X);
   return `<tr><td>${esc(so)}</td><td>${esc(r)}</td><td>${esc(ti)}</td><td class="n">${X.length}</td><td class="n">${X.filter(s=>ABIERTAS.includes(s.estado)).length}</td><td class="n">${c.v}</td><td class="n">${c.p}</td><td class="n">${c.sr}</td><td class="n">${pc0(c.res)}</td><td class="n">${pc0(c.gan)}</td><td class="n">${eur0(c.eur)}</td></tr>`;}).join('')||'<tr><td colspan="11" class="vacio">Sin cotizaciones con estos filtros.</td></tr>';
@@ -1483,7 +1529,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.info');const p=
 // ---------- Firebase (mismo proyecto, login y usuarios que el Rutero y Pedidos) ----------
 // La configuración del SDK es pública: la seguridad la dan las reglas de Firestore (fase H), no ocultar esto.
 import { initializeApp } from 'https://cdn.jsdelivr.net/npm/firebase@10.12.0/app/+esm';
-import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, getDocs,
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, memoryLocalCache, collection, doc, getDoc, getDocs,
   Bytes, query, where, orderBy, startAt, endAt, limit, onSnapshot, runTransaction, getDocFromServer, getDocsFromServer, terminate, clearIndexedDbPersistence } from 'https://cdn.jsdelivr.net/npm/firebase@10.12.0/firestore/+esm';
 import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from 'https://cdn.jsdelivr.net/npm/firebase@10.12.0/auth/+esm';
 const FIREBASE_CONFIG = {
@@ -1495,8 +1541,28 @@ const FIREBASE_CONFIG = {
   appId: "1:136604898443:web:77ef9c2b70d8637d79f08e"
 };
 const app = initializeApp(FIREBASE_CONFIG);
-let db; try{ db = initializeFirestore(app, {localCache: persistentLocalCache({tabManager: persistentMultipleTabManager()})}); }
-catch(e){ console.error('caché local no disponible', e); db = getFirestore(app); }
+// Copia de los datos en el dispositivo: sí para quien puede quedarse sin cobertura. Compras trabaja en PC con conexión: solo en memoria,
+// para que no queden precios de compra en el navegador (Rossy, 29/12/2026). kMem = correo de Compras en este navegador (con «|1», falta borrar la copia antigua)
+let db = null, MEM = false;
+const kMem = 'cot_sin_copia', leeMem = () => { try{ return localStorage.getItem(kMem) || ''; }catch(e){ return ''; } },
+  ponMem = v => { try{ if(v) localStorage.setItem(kMem, v); else localStorage.removeItem(kMem); }catch(e){} };
+function abreDb(mem){
+  try{ db = initializeFirestore(app, {localCache: mem ? memoryLocalCache() : persistentLocalCache({tabManager: persistentMultipleTabManager()})}); }
+  catch(e){ console.error('caché local no disponible', e); db = getFirestore(app); }
+  MEM = mem;
+}
+// Antes de usar la base: borra la copia que dejaron las versiones anteriores. Si otra pestaña la tiene abierta y no se puede, se reintenta al volver a entrar
+async function borraCopia(email){
+  try{ await Promise.race([clearIndexedDbPersistence(db), new Promise((_, mal) => setTimeout(() => mal(new Error('en uso en otra pestaña')), 5000))]); ponMem(email); }
+  catch(e){ console.warn('copia local antigua', e); }
+}
+async function preparaDb(email){
+  const v = leeMem(), mem = v.split('|')[0] === email;
+  if(db && MEM === mem) return;
+  if(db) await terminate(db);
+  abreDb(mem); if(mem && v.endsWith('|1')) await borraCopia(email);
+}
+async function soloMemoria(email){ ponMem(email + '|1'); await terminate(db); abreDb(true); await borraCopia(email); }
 // Como getAuth (misma sesión que el Rutero y Pedidos), pero sin las ventanas de Google: en el móvil esperaban a apis.google.com y con mala cobertura la app no arrancaba
 const auth = initializeAuth(app, {persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence]}); auth.languageCode = 'es';
 const ADMINS = ['rossy.cuenca@bigmat.biz','li.lin@bigmat.biz'];
@@ -1562,13 +1628,15 @@ window.FB = {
         e => { if(!OTRAS.has(i)) return onErr(e); console.error('pedidas por otros', e); copia[i] = false; onRed(copia.some(x => x)); }); });
     if(p.veCoste) onSnapshot(collection(db,'cotizacionesCoste'), s => onCoste(cambios(s)), onErr);
   },
-  crear(pub){
+  // vivo: si quien envía ya se ha dado por vencido (sin cobertura), no se crea: evita la solicitud repetida
+  crear(pub, vivo){
     return runTransaction(db, async tx => {
       const cref = doc(db,'contadores','cotizaciones'), c = await tx.get(cref);
       if(!c.exists()) throw new Error('falta el contador de solicitudes. Avisa a Rossy Cuenca.');
       // Equipo de quien pide: sale de su ficha de comercial, no de la pantalla (las reglas comprueban que coincide)
       let cat = pub.solRol === 'tienda' ? 'TDA' : '';   // TDA = pedida por una tienda; TIENDA = por un director
       if(!cat && pub.plt){ const f = await tx.get(doc(db,'comerciales',pub.plt)); cat = (f.exists() && f.data().categoria) || ''; }
+      if(vivo && !vivo()) throw Object.assign(new Error('sin conexión con el servidor'), {code: 'unavailable'});
       const n = (c.data().n || 0) + 1, id = 'COT-' + String(n).padStart(4,'0');
       tx.set(doc(db,'cotizaciones',id), {...pub, ...(cat ? {cat} : {}), num: n});
       tx.update(cref, {n, ultimo: id});
@@ -1607,14 +1675,15 @@ window.FB = {
 
 async function iniciar(user){
   if(!user){ window.mostrarLogin(window.MSG_LOGIN || ''); return; }
-  const email = (user.email || '').toLowerCase(); let p = null;
+  const email = (user.email || '').toLowerCase(); let p = null; await preparaDb(email);
   try{ const s = await getDoc(doc(db,'usuarios',email)); if(s.exists()) p = s.data(); }
-  catch(e){ console.error('perfil', e); if(!ADMINS.includes(email) && e && e.code === 'unavailable'){ window.sinRedInicio(); return; } }
+  catch(e){ console.error('perfil', e); if(!ADMINS.includes(email) && e && e.code === 'unavailable'){ window.sinRedInicio(MEM); return; } }
   if(ADMINS.includes(email)) p = Object.assign({nombre: email}, p || {}, {rol: 'admin', activo: true});
   if(!p || p.activo !== true || !ROLES.includes(p.rol)){
     window.MSG_LOGIN = 'Tu usuario no tiene acceso a Cotizaciones. Contacta con Rossy Cuenca (rossy.cuenca@bigmat.biz).';
     await signOut(auth); return;
   }
+  if(p.rol === 'compras' && !MEM) await soloMemoria(email); else if(p.rol !== 'compras' && MEM) ponMem('');
   window.arrancar({email, nombre: p.nombre || email, rol: p.rol, plt: p.plt || '', cot: p.cot || {}, categorias: p.categorias || []});
 }
 window.FB.reintentar = () => { document.getElementById('pCarga').innerHTML = 'Cargando…'; iniciar(auth.currentUser); };
